@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+- Pin `nom_core` v0.5.0 with the `log.file.path` configuration field.
+
 ## [0.7.1] - 2026-12-02
 
 - Pin `nom_core` v0.4.1 for the `json_config` path mapping.
