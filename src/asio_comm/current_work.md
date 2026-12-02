@@ -233,7 +233,7 @@ demonstrates periodic rearming through Assembly/relay.
 Validation covers cancellation after queuing, delayed dispatch beyond a replacement deadline,
 callback destruction/reentry, move assignment over queued expiry, moved-from reuse, executor
 preservation and independent timers on separate threads. Debug and ASan/UBSan tests passed;
-debugger fault injection verified both fatal diagnostic outputs and termination.
+debugger fault injection verified the fatal log record and termination.
 
 **COMPLETE — `WS-TIMER-GENERATION`:** WebSocket active/passive Ping waits now use `nom::timer`;
 expiry-time guards and session-level cancellation/error handling have been removed. Protocol

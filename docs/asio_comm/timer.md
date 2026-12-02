@@ -32,8 +32,8 @@ guarantee; [backend cancellation alone does not](https://www.boost.org/doc/libs/
 
 The parameterless callback reports successful expiry. Ordinary cancellation is suppressed.
 An unexpected Boost timer error invokes `LFATAL` with the generation and Boost error details.
-It writes to stderr, attempts to log through an initialized `main_logger`, and terminates.
-Respect the logger's calling-thread requirements when using an application sink.
+It attempts one `ALWAYS` record through `main_logger` and calls `std::terminate()`.
+Initialize the logger before running the timer and respect its calling-thread requirements.
 
 Deadlines use Unix time with microsecond precision. Corrections to system time can change how long a pending wait lasts.
 Delivery may be late; callers can retain the returned deadline and read the clock if timing is needed.
