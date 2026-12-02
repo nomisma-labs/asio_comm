@@ -23,7 +23,6 @@ deferred follow-up work and do not keep this scope open.
 | --- | --- |
 | HTTPS sending — [`https.cpp`](https.cpp) | Synchronous send and its queue policy; diagram of the asynchronous sending workflow; request pipelining with FIFO response association; batching complete HTTP requests into one write. These remain separate TODOs. |
 | Exception audit — [WS-08](ws_current_work.md#ws-08) | Apply the agreed event/exception policy consistently to WebSocket and HTTPS and extend fault tests. Escaping transition/delegate exceptions are fatal: the outermost application handler logs and exits; no recovery/state guarantee is promised. |
-| Timer logging — [`timer.cpp`](timer.cpp) | Replace the existing emergency logging with `spd_logger`'s `FATAL` helper when available. Fatal behavior is already implemented. |
 | Execution and simulation | Backend-neutral executor/clock/source contracts and virtual time remain the separate proposal below. |
 
 **Validation refreshed — 2026-11-05:** HTTPS and Timer unit suites and the HTTPS TLS loopback
@@ -241,8 +240,7 @@ expiry-time guards and session-level cancellation/error handling have been remov
 timeouts still disconnect; unexpected timer errors follow the shared fatal policy.
 
 **Separate work:** backend-neutral execution, an engine clock and simulated time remain the broader
-proposal below. Consolidating emergency logging into `spd_logger`'s planned `FATAL` macro is
-logger integration cleanup, not unfinished timer behavior.
+proposal below.
 
 **6. Event sources and simulation boundaries**
 

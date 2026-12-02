@@ -31,9 +31,9 @@ including dispatch delayed beyond a replacement deadline. Generation checks prov
 guarantee; [backend cancellation alone does not](https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/basic_waitable_timer/cancel.html).
 
 The parameterless callback reports successful expiry. Ordinary cancellation is suppressed.
-An unexpected Boost timer error terminates the application with a fatal error message.
-Initialize `main_logger` before timer use, including HTTPS deadlines, and respect the logger's
-calling-thread requirements.
+An unexpected Boost timer error invokes `LFATAL` with the generation and Boost error details.
+It writes to stderr, attempts to log through an initialized `main_logger`, and terminates.
+Respect the logger's calling-thread requirements when using an application sink.
 
 Deadlines use Unix time with microsecond precision. Corrections to system time can change how long a pending wait lasts.
 Delivery may be late; callers can retain the returned deadline and read the clock if timing is needed.
@@ -52,8 +52,7 @@ executor's `run()` without being reported as timer errors. Cancellation/destruct
 backend cancellation exceptions after logical invalidation.
 
 The current timer and example are **complete**. HTTPS deadlines and WebSocket connection and
-active/passive Ping waits use this timer. Backend-neutral execution, virtual time and replacing
-the emergency logging block with the planned `FATAL` helper are
+active/passive Ping waits use this timer. Backend-neutral execution and virtual time are
 [separate follow-up work](../../src/asio_comm/current_work.md#https-timer-completion).
 
 Validation covers deferred expiry, queued-success cancellation/rearm after a delayed dispatch,

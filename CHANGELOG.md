@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-03
+
+- Use `LFATAL` from `nom_core` v0.7.0 to report unexpected timer completion errors and terminate.
+
 ## [0.10.0] - 2026-12-02
 
 - Use `nom::clock::time_point` directly for network event and HTTP response timestamps. Consumers using `nom::network_timestamp` should use `nom::clock::time_point`.

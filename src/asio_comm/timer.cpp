@@ -6,7 +6,6 @@ module;
 #include <spd_logger/logging.h>
 
 #include <boost/asio/basic_waitable_timer.hpp>
-#include <cstdio>
 
 module nom.asio_comm;
 
@@ -92,31 +91,12 @@ namespace nom
                         return;
                     if (error)
                     {
-                        // TODO: Replace this block with spd_logger's FATAL macro when available.
-                        // Write the emergency diagnostic before attempting application logging.
                         char message[256];
-                        const auto* description = error.message(message, sizeof(message));
-                        std::fprintf(stderr,
-                                     "Fatal timer completion error for generation %llu: %s:%d (%s)\n",
-                                     static_cast<unsigned long long>(generation),
-                                     error.category().name(),
-                                     error.value(),
-                                     description);
-                        std::fflush(stderr);
-                        try
-                        {
-                            LALWAYS("Fatal timer completion error for generation {}: {}:{} ({})",
-                                    generation,
-                                    error.category().name(),
-                                    error.value(),
-                                    description);
-                        }
-                        catch (...)
-                        {
-                            // Logging exceptions must not prevent flushing or termination.
-                        }
-                        flush_logger(main_logger);
-                        std::terminate();
+                        LFATAL("Timer completion error for generation {}: {}:{} ({})",
+                               generation,
+                               error.category().name(),
+                               error.value(),
+                               error.message(message, sizeof(message)));
                     }
                     pending->generation = state::invalid_generation;
                     auto completion = std::move(pending->handler);
