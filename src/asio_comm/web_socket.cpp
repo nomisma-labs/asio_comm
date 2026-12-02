@@ -595,7 +595,7 @@ namespace nom
             }
         }
 
-        void start_passive_ping_timer(network_timestamp received_at)
+        void start_passive_ping_timer(clock::time_point received_at)
         {
             assert(passive_ping_timer_ && parent_->params_.passive_ping);
             // The first deadline uses handshake time; later deadlines use server Ping receipt time.

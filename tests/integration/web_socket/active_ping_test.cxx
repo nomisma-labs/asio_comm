@@ -48,7 +48,7 @@ int main(int argc, char** argv)
         std::optional<nom::web_socket> moved;
         nom::web_socket* owner = &client;
         nom::timer deadline(io.get_executor());
-        nom::network_timestamp connected_at{};
+        nom::clock::time_point connected_at{};
         unsigned connected = 0;
         unsigned disconnected = 0;
         unsigned received = 0;

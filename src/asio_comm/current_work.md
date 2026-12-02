@@ -180,8 +180,8 @@ timeline. Preserve exchange sequence numbers even when exchange timestamps are e
 backwards. Decide whether replay models observed arrival order or exchange event time; use
 recorded arrival order initially because that is the order the application actually observed.
 
-The existing `network_timestamp` is a `nom::clock::time_point`. Migrating it to engine time
-is a deliberate event-API change. Application and session deadline decisions should use the
+Network events use `nom::clock::time_point`. Migrating them to engine time is a deliberate
+event-API change. Application and session deadline decisions should use the
 engine clock. Record both scheduled/due time and delivery time where lateness matters; live
 callbacks can be late. Virtual runs may model delivery latency explicitly rather than treating
 exchange time, due time, and callback time as one timestamp.

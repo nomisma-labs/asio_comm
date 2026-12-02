@@ -14,7 +14,7 @@ namespace nom::event
     // Borrowed views are consumed synchronously by the relay before the WebSocket callback returns.
     struct market_data
     {
-        network_timestamp ts;
+        clock::time_point ts;
         std::string_view source;
         std::string_view data;
     };

@@ -14,7 +14,7 @@ namespace nom::event
     // The borrowed response is consumed synchronously by the relay.
     struct symbol_information
     {
-        network_timestamp ts;
+        clock::time_point ts;
         std::string_view source;
         std::string_view data;
     };

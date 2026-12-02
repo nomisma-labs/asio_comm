@@ -13,7 +13,8 @@ import std;
 import nom.asio_comm;
 import nom.core;
 
-static_assert(std::is_same_v<nom::network_timestamp, nom::clock::time_point>);
+static_assert(std::is_same_v<decltype(nom::event::ws_data::ts), nom::clock::time_point>);
+static_assert(std::is_same_v<decltype(nom::http_response::ts), nom::clock::time_point>);
 static_assert(std::is_same_v<nom::timer::clock, nom::clock>);
 
 int main()

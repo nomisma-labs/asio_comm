@@ -14,7 +14,7 @@ namespace nom::event
     // The relay consumes these borrowed views before the WebSocket callback returns.
     struct symbol_information
     {
-        network_timestamp ts;
+        clock::time_point ts;
         std::string_view source;
         std::string_view data;
     };

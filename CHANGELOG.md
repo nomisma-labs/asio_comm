@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-02
+
+- Use `nom::clock::time_point` directly for network event and HTTP response timestamps. Consumers using `nom::network_timestamp` should use `nom::clock::time_point`.
+
 ## [0.9.0] - 2026-12-02
 
 - Use the platform system clock from `nom_core` v0.6.0 for network event timestamps, timer deadlines and exchange request timestamps.

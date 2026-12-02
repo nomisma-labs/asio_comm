@@ -33,7 +33,7 @@ export namespace nom
 
     struct http_response
     {
-        network_timestamp ts{};
+        clock::time_point ts{};
         unsigned status_code{};
         std::vector<http_header> headers;
         std::string body;
