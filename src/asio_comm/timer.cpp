@@ -5,7 +5,7 @@ module;
 
 #include <spd_logger/logging.h>
 
-#include <boost/asio/steady_timer.hpp>
+#include <boost/asio/basic_waitable_timer.hpp>
 #include <cstdio>
 
 module nom.asio_comm;
@@ -24,7 +24,7 @@ namespace nom
         static constexpr std::uint64_t invalid_generation = 0;
         inline static std::atomic<std::uint64_t> generation_counter{invalid_generation};
 
-        boost::asio::steady_timer wait;
+        boost::asio::basic_waitable_timer<clock> wait;
         // Zero denotes a disarmed timer; every arm obtains a fresh global generation.
         std::uint64_t generation{invalid_generation};
         callback handler;
@@ -54,7 +54,7 @@ namespace nom
     timer::clock::time_point timer::arm_after(clock::duration delay, callback handler)
     {
         const auto now = clock::now();
-        if (delay < clock::duration::zero() || delay > clock::time_point::max() - now)
+        if (delay < clock::duration::zero() || now > clock::time_point::max() - delay)
             throw std::invalid_argument("Timer delay must be nonnegative and fit the clock range");
         return arm_at(now + delay, std::move(handler));
     }

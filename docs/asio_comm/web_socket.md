@@ -2,7 +2,8 @@
 
 This records the public [module interface](../../src/asio_comm/web_socket.cppm),
 [parameters](../../src/asio_comm/ws_params.cppm), and
-the [session implementation](../../src/asio_comm/web_socket.cpp). The diagram describes
+the [session implementation](../../src/asio_comm/web_socket.cpp). The WebSocket timestamps received messages
+with `nom::clock::now()` when the read completes. The diagram describes
 one `web_socket::session`. The wrapper constructs its first session eagerly; the first
 `connect()` starts that session, and later attempts close and replace the previous session. Usage examples are in the [WebSocket example README](../../apps/web_socket_example/README.md).
 Usage constraints, deferred work and validation coverage follow the event descriptions.

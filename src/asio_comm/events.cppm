@@ -4,10 +4,11 @@
 export module nom.asio_comm:events;
 
 import std;
+import nom.core;
 
 export namespace nom
 {
-    using network_timestamp = std::chrono::steady_clock::time_point;
+    using network_timestamp = clock::time_point;
 
     namespace event
     {

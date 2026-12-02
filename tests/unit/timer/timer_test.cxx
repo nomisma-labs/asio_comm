@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 #include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/basic_waitable_timer.hpp>
 #include <boost/asio/io_context.hpp>
-#include <boost/asio/steady_timer.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 import std;
@@ -40,7 +40,7 @@ TEST_CASE("Cancel and rearm invalidate queued successful completions even after 
 {
     boost::asio::io_context io;
     // Raw backend controls prove the expiry was queued: cancel() returns zero but the witness still runs.
-    boost::asio::steady_timer gate(io), witness(io);
+    boost::asio::basic_waitable_timer<nom::timer::clock> gate(io), witness(io);
     nom::timer clock(io.get_executor());
     unsigned obsolete{}, current{};
     bool witness_succeeded{};
@@ -192,7 +192,7 @@ TEST_CASE("Move assignment suppresses the destination's already queued successfu
 {
     boost::asio::io_context io;
     // Keep the queue witness independent of nom::timer's logical cancellation.
-    boost::asio::steady_timer gate(io), witness(io);
+    boost::asio::basic_waitable_timer<nom::timer::clock> gate(io), witness(io);
     nom::timer source(io.get_executor()), destination(io.get_executor());
     unsigned obsolete{}, current{};
     bool witness_succeeded{};

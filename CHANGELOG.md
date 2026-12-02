@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
+- Use the platform system clock from `nom_core` v0.6.0 for network event timestamps, timer deadlines and exchange request timestamps.
+
 ## [0.8.0] - 2026-12-02
 
 - Pin `nom_core` v0.5.0 with the `log.file.path` configuration field.

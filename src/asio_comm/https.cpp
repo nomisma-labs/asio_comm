@@ -179,8 +179,7 @@ namespace nom
             {
             case https_status::connecting:
                 close();
-                delegate_(*owner_,
-                          event::network_error{std::chrono::steady_clock::now(), "HTTPS connection", "timeout"});
+                delegate_(*owner_, event::network_error{clock::now(), "HTTPS connection", "timeout"});
                 break;
             case https_status::conn_failed:
                 break;
@@ -199,8 +198,7 @@ namespace nom
                 if (error)
                 {
                     close();
-                    delegate_(*owner_,
-                              event::network_error{std::chrono::steady_clock::now(), "Resolve", error.message()});
+                    delegate_(*owner_, event::network_error{clock::now(), "Resolve", error.message()});
                     break;
                 }
                 boost::beast::get_lowest_layer(stream_).async_connect(
@@ -224,8 +222,7 @@ namespace nom
                 if (error)
                 {
                     close();
-                    delegate_(*owner_,
-                              event::network_error{std::chrono::steady_clock::now(), "TCP connect", error.message()});
+                    delegate_(*owner_, event::network_error{clock::now(), "TCP connect", error.message()});
                     break;
                 }
                 stream_.async_handshake(boost::asio::ssl::stream_base::client,
@@ -248,13 +245,12 @@ namespace nom
                 if (error)
                 {
                     close();
-                    delegate_(*owner_,
-                              event::network_error{std::chrono::steady_clock::now(), "TLS handshake", error.message()});
+                    delegate_(*owner_, event::network_error{clock::now(), "TLS handshake", error.message()});
                     break;
                 }
                 deadline_.cancel();
                 status_ = https_status::connected;
-                delegate_(*owner_, event::on_connected{std::chrono::steady_clock::now()});
+                delegate_(*owner_, event::on_connected{clock::now()});
                 break;
             case https_status::conn_failed:
                 break;
@@ -343,7 +339,7 @@ namespace nom
                 assert(active_request_);
                 close();
                 delegate_(*owner_,
-                          event::on_disconnected{std::chrono::steady_clock::now(),
+                          event::on_disconnected{clock::now(),
                                                  "HTTPS request " + std::to_string(active_request_->id) + ": timeout"});
                 break;
             case https_status::disconnected:
@@ -363,9 +359,7 @@ namespace nom
                 if (error)
                 {
                     close();
-                    delegate_(
-                        *owner_,
-                        event::on_disconnected{std::chrono::steady_clock::now(), "HTTP write: " + error.message()});
+                    delegate_(*owner_, event::on_disconnected{clock::now(), "HTTP write: " + error.message()});
                     break;
                 }
                 read_response();
@@ -402,18 +396,16 @@ namespace nom
                 if (error)
                 {
                     close();
-                    delegate_(
-                        *owner_,
-                        event::on_disconnected{std::chrono::steady_clock::now(), "HTTP read: " + error.message()});
+                    delegate_(*owner_, event::on_disconnected{clock::now(), "HTTP read: " + error.message()});
                     break;
                 }
                 const auto code = response_->get().result_int();
                 if (code == 101)
                 {
                     close();
-                    delegate_(*owner_,
-                              event::on_disconnected{std::chrono::steady_clock::now(),
-                                                     "HTTP response: Protocol switching is not supported"});
+                    delegate_(
+                        *owner_,
+                        event::on_disconnected{clock::now(), "HTTP response: Protocol switching is not supported"});
                     break;
                 }
                 if (code < 200)
@@ -428,7 +420,7 @@ namespace nom
                 const auto id = active_request_->id;
                 const bool reusable = active_request_->message.keep_alive() && response_->get().keep_alive();
                 auto message = response_->release();
-                result.ts = std::chrono::steady_clock::now();
+                result.ts = clock::now();
                 result.status_code = message.result_int();
                 result.body = std::move(message.body());
                 for (const auto& field : message)
@@ -482,7 +474,7 @@ namespace nom
             {
             case https_status::disconnecting:
                 close();
-                delegate_(*owner_, event::on_disconnected{std::chrono::steady_clock::now(), "HTTPS shutdown: timeout"});
+                delegate_(*owner_, event::on_disconnected{clock::now(), "HTTPS shutdown: timeout"});
                 break;
             case https_status::disconnected:
                 break;
@@ -502,9 +494,9 @@ namespace nom
                 if (error == boost::asio::error::eof || error == boost::asio::ssl::error::stream_truncated)
                     error = {};
                 close();
-                delegate_(*owner_,
-                          event::on_disconnected{std::chrono::steady_clock::now(),
-                                                 error ? "TLS shutdown: " + error.message() : "HTTPS closed"});
+                delegate_(
+                    *owner_,
+                    event::on_disconnected{clock::now(), error ? "TLS shutdown: " + error.message() : "HTTPS closed"});
                 break;
             case https_status::disconnected:
                 // close() or the shutdown deadline already ended the session.

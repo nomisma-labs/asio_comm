@@ -35,6 +35,8 @@ framing and a default User-Agent. Custom headers cannot override Host, Content-L
 Transfer-Encoding, Connection, Upgrade, Expect or Trailer. Bodies remain opaque strings;
 there is no JSON parsing, decompression, redirect following or protocol upgrade.
 
+The response timestamp is a `nom::clock::time_point` sampled when the read completes.
+
 Every accepted send returns a nonzero, monotonically increasing `request_id` within that session.
 The response callback is `(https&, request_id, const http_response&)`; the response contains
 receipt time, numeric HTTP status, headers and an owned body. Its reference is valid only during

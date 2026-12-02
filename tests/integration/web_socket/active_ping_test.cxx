@@ -176,7 +176,7 @@ int main(int argc, char** argv)
             {
                 if (io.run_one() == 0)
                     break;
-            } while (std::chrono::steady_clock::now() < first_ping_at && !failed);
+            } while (nom::clock::now() < first_ping_at && !failed);
             std::this_thread::sleep_for(std::chrono::milliseconds(2200));
         }
         io.run();

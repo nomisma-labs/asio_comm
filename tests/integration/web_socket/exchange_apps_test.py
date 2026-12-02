@@ -16,6 +16,7 @@ import struct
 import subprocess
 import tempfile
 import threading
+import time
 
 from loopback_test import handshake, read_frame
 from symbol_provider_test import frame_header
@@ -186,6 +187,7 @@ def check_provider(client, context, cert):
 
 
 def check_feeder(client, context, cert):
+    started_ns = time.time_ns()
     symbols, requests = FEEDERS[client.name]
     options = ['--symbols', symbols.lower() if 'hyperliquid' not in client.name else symbols, '--channels', 'trade']
     binary = client.name in ('binance_spot_sbe_feeder', 'mexc_spot_feeder', 'htx_spot_feeder')
@@ -197,9 +199,11 @@ def check_feeder(client, context, cert):
             assert kind == 0x81
             actual = json.loads(body)
             if client.name == 'gate_spot_feeder':
-                assert isinstance(actual.pop('time'), int)
+                seconds = actual.pop('time')
+                assert isinstance(seconds, int) and started_ns // 1_000_000_000 <= seconds <= time.time_ns() // 1_000_000_000
             if client.name == 'crypto_com_spot_feeder':
-                assert isinstance(actual.pop('nonce'), int)
+                millis = actual.pop('nonce')
+                assert isinstance(millis, int) and started_ns // 1_000_000 <= millis <= time.time_ns() // 1_000_000
             assert actual == expected, (client.name, actual, expected)
         # A fragmented JSON reply with an interleaved protocol Ping must remain one data event.
         fragmented(connection, b'{"ack":"complete"}')

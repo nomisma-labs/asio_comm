@@ -15,7 +15,7 @@ deferred follow-up work and do not keep this scope open.
 | Component | Completed scope |
 | --- | --- |
 | [`nom::https`](../../docs/asio_comm/https.md) | Verified TLS HTTP/1.1; validated requests/parameters; bounded FIFO with one active request/response exchange; owned request storage and response IDs; explicit lifecycle/deadline handlers; silent client close and internal graceful shutdown; moves and callback re-entry. [`https_example`](../../apps/https_example/README.md) demonstrates Assembly/relay integration. |
-| [`nom::timer`](../../docs/asio_comm/timer.md) | One-shot monotonic scheduling; generation-safe cancel/rearm; parameterless callbacks; lifetime-safe completion and moves; fatal diagnostics for unexpected backend errors. [`timer_example`](../../apps/timer_example/README.md) demonstrates rearming through Assembly/relay. HTTPS deadlines, WebSocket connection/Ping deadlines and application timers use it. |
+| [`nom::timer`](../../docs/asio_comm/timer.md) | One-shot system-clock scheduling; generation-safe cancel/rearm; parameterless callbacks; lifetime-safe completion and moves; fatal diagnostics for unexpected backend errors. [`timer_example`](../../apps/timer_example/README.md) demonstrates rearming through Assembly/relay. HTTPS deadlines, WebSocket connection/Ping deadlines and application timers use it. |
 
 **Deferred follow-ups**
 
@@ -78,7 +78,7 @@ neutral execution and time wrappers remain future work.
 
 There are two additional dependencies that a timer wrapper alone would leave intact:
 
-- [web_socket.cpp](web_socket.cpp) calls `std::chrono::steady_clock::now()` throughout its
+- [web_socket.cpp](web_socket.cpp) calls `nom::clock::now()` throughout its
   events and control-Ping handling. A virtual timer cannot make code using a different clock deterministic.
 - WebSocket delegates receive a concrete `web_socket&`, and feeders relay borrowed payloads
   synchronously. A simulated source needs a compatible control/event contract and payload lifetime.
@@ -163,7 +163,7 @@ contract during migration. Merely changing its constructor parameter type is ins
 **4. Time, scheduling, and determinism**
 
 Use an instance-owned clock accessed through `executor.now()`. Do not introduce a process-global
-simulation clock or replace the static behavior of `steady_clock::now()` across the process.
+simulation clock or replace the static behavior of `nom::clock::now()` across the process.
 
 `event_time` should be a strong value with a documented tick representation, such as signed
 64-bit nanoseconds relative to the engine's origin, paired with a clock-domain identity.
@@ -180,7 +180,7 @@ timeline. Preserve exchange sequence numbers even when exchange timestamps are e
 backwards. Decide whether replay models observed arrival order or exchange event time; use
 recorded arrival order initially because that is the order the application actually observed.
 
-The existing `network_timestamp` is a `steady_clock::time_point`. Migrating it to engine time
+The existing `network_timestamp` is a `nom::clock::time_point`. Migrating it to engine time
 is a deliberate event-API change. Application and session deadline decisions should use the
 engine clock. Record both scheduled/due time and delivery time where lateness matters; live
 callbacks can be late. Virtual runs may model delivery latency explicitly rather than treating
@@ -223,7 +223,7 @@ and random generator.
 **5. Timer cancellation and lifetime**
 
 **COMPLETE — Asio-backed timer and example (2026-11-04).** The
-[timer contract](../../docs/asio_comm/timer.md) covers one-shot scheduling on `steady_clock`,
+[timer contract](../../docs/asio_comm/timer.md) covers one-shot scheduling on `nom::clock`,
 parameterless expiry callbacks, generation-safe cancellation, callback lifetime and `noexcept`
 moves. Cancellation and rearming suppress obsolete completions, including success already
 queued for delivery. Current-generation completion errors log and terminate; setup and callback

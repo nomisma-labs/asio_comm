@@ -102,11 +102,7 @@ std::vector<std::string> subscription_requests(const app_config& config)
                                                 : "ticker.") +
                                symbol + (ch == "depth" ? ".10" : ""));
     return std::vector<std::string>{R"({"id":1,"method":"subscribe","params":{"channels":)" + json_array(channels) +
-                                    R"(},"nonce":)" +
-                                    std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                       std::chrono::system_clock::now().time_since_epoch())
-                                                       .count()) +
-                                    '}'};
+                                    R"(},"nonce":)" + std::to_string(nom::clock::unix_milliseconds()) + '}'};
 }
 
 std::string heartbeat_reply(std::string_view data)

@@ -1,6 +1,6 @@
 # Timer
 
-`nom::timer` is an Asio-backed, one-shot monotonic timer exported by `nom.asio_comm` from its
+`nom::timer` is an Asio-backed, one-shot system-clock timer exported by `nom.asio_comm` from its
 `:timer` partition. Include Boost's executor/context headers at the composition boundary.
 See the [example](../../apps/timer_example/README.md).
 
@@ -15,7 +15,7 @@ deadline.arm_after(std::chrono::seconds{2}, [] {
 | Operation | Contract |
 | --- | --- |
 | `arm_at(due, callback)` | Replace the active wait and return its deadline. Accept past/current deadlines; callback delivery is always asynchronous. Reject an empty callback. |
-| `arm_after(delay, callback)` | Compute and return a deadline from `steady_clock::now()`. Zero delay is valid; reject negative/overflowing durations and empty callbacks. |
+| `arm_after(delay, callback)` | Compute and return a deadline from `nom::clock::now()`. Zero delay is valid; reject negative/overflowing durations and empty callbacks. |
 | `cancel()` | Invalidate the current wait without delivering a cancellation event. Return whether a generation was armed, even if its successful completion was already queued. Idempotent and nonthrowing. |
 | `is_armed()` | True until the current wait completes or is canceled. False before entering its callback. |
 | Destruction | Invalidate the wait without calling user code. Internal completions may drain afterwards. |
@@ -35,6 +35,7 @@ An unexpected Boost timer error terminates the application with a fatal error me
 Initialize `main_logger` before timer use, including HTTPS deadlines, and respect the logger's
 calling-thread requirements.
 
+Deadlines use Unix time with microsecond precision. Corrections to system time can change how long a pending wait lasts.
 Delivery may be late; callers can retain the returned deadline and read the clock if timing is needed.
 The timer is disarmed before invoking the callback, so the callback can rearm, cancel, or destroy it.
 For repeated ticks, rearm explicitly and choose fixed-delay or fixed-rate scheduling in the caller.

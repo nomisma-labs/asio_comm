@@ -255,7 +255,7 @@ namespace nom
             {
             case ws_status::connecting:
             {
-                const auto now = std::chrono::steady_clock::now();
+                const auto now = clock::now();
                 auto message = std::format("Connection deadline exceeded after {} seconds",
                                            parent_->params_.async_operation_timeout_sec);
                 close();
@@ -284,7 +284,7 @@ namespace nom
                 const auto notify_error = [this](std::string_view description, std::string_view message)
                 {
                     delegate_(*parent_,
-                              event::network_error{.ts = std::chrono::steady_clock::now(),
+                              event::network_error{.ts = clock::now(),
                                                    .description = std::string(description),
                                                    .message = std::string(message)});
                 };
@@ -334,7 +334,7 @@ namespace nom
                 const auto notify_error = [this](std::string_view description, std::string_view message)
                 {
                     delegate_(*parent_,
-                              event::network_error{.ts = std::chrono::steady_clock::now(),
+                              event::network_error{.ts = clock::now(),
                                                    .description = std::string(description),
                                                    .message = std::string(message)});
                 };
@@ -400,7 +400,7 @@ namespace nom
                 const auto notify_error = [this](std::string_view description, std::string_view message)
                 {
                     delegate_(*parent_,
-                              event::network_error{.ts = std::chrono::steady_clock::now(),
+                              event::network_error{.ts = clock::now(),
                                                    .description = std::string(description),
                                                    .message = std::string(message)});
                 };
@@ -489,7 +489,7 @@ namespace nom
                 const auto notify_error = [this](std::string_view description, std::string_view message)
                 {
                     delegate_(*parent_,
-                              event::network_error{.ts = std::chrono::steady_clock::now(),
+                              event::network_error{.ts = clock::now(),
                                                    .description = std::string(description),
                                                    .message = std::string(message)});
                 };
@@ -518,7 +518,7 @@ namespace nom
                     notify_error("WebSocket handshake completion error", "Unknown exception");
                     break;
                 }
-                const auto connected_at = std::chrono::steady_clock::now();
+                const auto connected_at = clock::now();
                 LDEBUG("{} connected", id());
                 set_status<ws_status::connected>();
                 delegate_(*parent_, event::on_connected{.ts = connected_at});
@@ -562,7 +562,7 @@ namespace nom
                 case websocket::frame_type::ping:
                 {
                     if (ws_status::connected == status_ && passive_ping_timer_)
-                        start_passive_ping_timer(std::chrono::steady_clock::now());
+                        start_passive_ping_timer(clock::now());
                     break;
                 }
                 case websocket::frame_type::pong:
@@ -579,9 +579,7 @@ namespace nom
                     if (passive_ping_timer_)
                         passive_ping_timer_->cancel();
                     set_status<ws_status::disconnected>();
-                    delegate_(
-                        *parent_,
-                        event::on_disconnected{.ts = std::chrono::steady_clock::now(), .reason = "Closed by server"});
+                    delegate_(*parent_, event::on_disconnected{.ts = clock::now(), .reason = "Closed by server"});
                     break;
                 }
                 }
@@ -617,7 +615,7 @@ namespace nom
             case ws_status::connected:
             {
                 assert(passive_ping_timer_ && parent_->params_.passive_ping);
-                const auto now = std::chrono::steady_clock::now();
+                const auto now = clock::now();
                 auto reason = std::format("Passive Ping timeout: no server Ping within {} seconds",
                                           parent_->params_.passive_ping->ping_timeout_sec);
                 // An unresponsive peer must not delay disconnection through a close handshake.
@@ -656,7 +654,7 @@ namespace nom
                 return;
             assert(ws_status::connected == status_);
             active_ping_->status = active_ping::failed;
-            const auto now = std::chrono::steady_clock::now();
+            const auto now = clock::now();
             close();
             LWARN("{} {}", id(), reason);
             delegate_(*parent_, event::on_disconnected{.ts = now, .reason = std::move(reason)});
@@ -856,16 +854,14 @@ namespace nom
                     if (passive_ping_timer_)
                         passive_ping_timer_->cancel();
                     set_status<ws_status::disconnected>();
-                    delegate_(*parent_,
-                              event::on_disconnected{.ts = std::chrono::steady_clock::now(),
-                                                     .reason = disconnect_reason(ec)});
+                    delegate_(*parent_, event::on_disconnected{.ts = clock::now(), .reason = disconnect_reason(ec)});
                     break;
                 }
 
                 const auto mutable_buffer = buffer_.data(); // Non-owning view; no payload copy.
 
                 delegate_(*parent_,
-                          event::ws_data{.ts = std::chrono::steady_clock::now(),
+                          event::ws_data{.ts = clock::now(),
                                          .data = std::span<const char>(static_cast<char*>(mutable_buffer.data()),
                                                                        mutable_buffer.size())});
                 buffer_.consume(buffer_.size());
@@ -954,9 +950,7 @@ namespace nom
                     LWARN("{} Shutdown error: {}", id(), error_message);
                 }
 
-                delegate_(
-                    *parent_,
-                    event::on_disconnected{.ts = std::chrono::steady_clock::now(), .reason = std::move(error_message)});
+                delegate_(*parent_, event::on_disconnected{.ts = clock::now(), .reason = std::move(error_message)});
                 break;
             }
             case ws_status::disconnected:

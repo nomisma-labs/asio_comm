@@ -92,8 +92,7 @@ std::vector<std::string> subscription_requests(const app_config& config)
     for (auto& symbol : symbols)
         symbol = normalized_symbol(std::move(symbol));
     std::vector<std::string> requests;
-    const auto now =
-        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    const auto now = nom::clock::unix_seconds();
     for (const auto& ch : config.channels)
     {
         const auto name = ch == "depth" ? "spot.order_book" : ch == "trade" ? "spot.trades" : "spot.book_ticker";

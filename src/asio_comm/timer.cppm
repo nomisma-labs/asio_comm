@@ -8,6 +8,7 @@ module;
 export module nom.asio_comm:timer;
 
 import std;
+import nom.core;
 
 export namespace nom
 {
@@ -16,7 +17,7 @@ export namespace nom
         struct state;
 
     public:
-        using clock = std::chrono::steady_clock;
+        using clock = nom::clock;
         using callback = std::function<void()>;
 
         explicit timer(boost::asio::any_io_executor executor);
