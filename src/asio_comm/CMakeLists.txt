@@ -7,4 +7,4 @@ nom_lib(asio_comm IMPORT_STD
     PUBLIC_DEPS nom::core Boost::headers OpenSSL::SSL Threads::Threads
     PRIVATE_DEPS Boost::url)
 
-nom_install_package(TARGETS asio_comm DEPENDENCIES "nom_core 0.7.1" "Boost 1.90 CONFIG COMPONENTS url" OpenSSL Threads)
+nom_install_package(TARGETS asio_comm DEPENDENCIES "nom_core 0.7.2" "Boost 1.90 CONFIG COMPONENTS url" OpenSSL Threads)

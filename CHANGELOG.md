@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-03
+
+- Pin `nom_core` v0.7.2 and require that patch or a compatible later release for installed consumers.
+
 ## [0.10.2] - 2026-12-03
 
 - Pin `nom_core` v0.7.1. Unexpected timer errors log one `ALWAYS` record through `main_logger` before termination.
