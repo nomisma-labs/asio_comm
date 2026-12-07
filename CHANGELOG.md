@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
+- Export `nom::asio_service` from `nom.asio_comm` so assemblies can share a `boost::asio::io_context` through `ctx().io`.
+
 ## [0.10.3] - 2026-12-03
 
 - Pin `nom_core` v0.7.2 and require that patch or a compatible later release for installed consumers.
