@@ -170,7 +170,7 @@ private:
 };
 
 struct upbit_spot_assembly
-    : nom::assembly<upbit_spot_assembly, asio_service, app_terminator, symbol_output, upbit_spot_client>
+    : nom::assembly<upbit_spot_assembly, nom::asio_service, app_terminator, symbol_output, upbit_spot_client>
 {
 };
 

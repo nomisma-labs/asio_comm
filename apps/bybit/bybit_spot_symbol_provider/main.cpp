@@ -171,7 +171,7 @@ private:
 };
 
 struct bybit_spot_assembly
-    : nom::assembly<bybit_spot_assembly, asio_service, app_terminator, symbol_output, bybit_spot_client>
+    : nom::assembly<bybit_spot_assembly, nom::asio_service, app_terminator, symbol_output, bybit_spot_client>
 {
 };
 

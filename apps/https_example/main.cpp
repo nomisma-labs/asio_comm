@@ -96,7 +96,7 @@ private:
     unsigned remaining_;
 };
 
-struct app_assembly : nom::assembly<app_assembly, asio_service, response_output, https_client>
+struct app_assembly : nom::assembly<app_assembly, nom::asio_service, response_output, https_client>
 {
 };
 struct app : nom::relay<app_assembly>

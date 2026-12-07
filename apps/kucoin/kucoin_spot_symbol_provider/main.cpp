@@ -170,7 +170,7 @@ private:
 };
 
 struct kucoin_spot_assembly
-    : nom::assembly<kucoin_spot_assembly, asio_service, app_terminator, symbol_output, kucoin_spot_client>
+    : nom::assembly<kucoin_spot_assembly, nom::asio_service, app_terminator, symbol_output, kucoin_spot_client>
 {
 };
 

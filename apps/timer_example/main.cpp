@@ -65,7 +65,7 @@ namespace example
         unsigned remaining_;
     };
 
-    struct app_assembly : nom::assembly<app_assembly, asio_service, tick_output, timer_source>
+    struct app_assembly : nom::assembly<app_assembly, nom::asio_service, tick_output, timer_source>
     {
     };
     struct app : nom::relay<app_assembly>

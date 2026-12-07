@@ -171,7 +171,7 @@ private:
 };
 
 struct lbank_spot_assembly
-    : nom::assembly<lbank_spot_assembly, asio_service, app_terminator, symbol_output, lbank_spot_client>
+    : nom::assembly<lbank_spot_assembly, nom::asio_service, app_terminator, symbol_output, lbank_spot_client>
 {
 };
 

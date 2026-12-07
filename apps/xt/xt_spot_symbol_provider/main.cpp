@@ -169,7 +169,8 @@ private:
     nom::https client_;
 };
 
-struct xt_spot_assembly : nom::assembly<xt_spot_assembly, asio_service, app_terminator, symbol_output, xt_spot_client>
+struct xt_spot_assembly
+    : nom::assembly<xt_spot_assembly, nom::asio_service, app_terminator, symbol_output, xt_spot_client>
 {
 };
 

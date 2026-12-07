@@ -169,7 +169,7 @@ private:
 };
 
 struct mexc_spot_assembly
-    : nom::assembly<mexc_spot_assembly, asio_service, app_terminator, symbol_output, mexc_spot_client>
+    : nom::assembly<mexc_spot_assembly, nom::asio_service, app_terminator, symbol_output, mexc_spot_client>
 {
 };
 

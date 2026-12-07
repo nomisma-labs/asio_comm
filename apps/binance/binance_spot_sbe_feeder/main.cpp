@@ -226,9 +226,11 @@ private:
 };
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
-struct binance_spot_sbe_assembly
-    : nom::
-          assembly<binance_spot_sbe_assembly, asio_service, app_terminator, market_data_logger, binance_spot_sbe_client>
+struct binance_spot_sbe_assembly : nom::assembly<binance_spot_sbe_assembly,
+                                                 nom::asio_service,
+                                                 app_terminator,
+                                                 market_data_logger,
+                                                 binance_spot_sbe_client>
 {
 };
 

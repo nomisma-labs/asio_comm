@@ -170,7 +170,7 @@ private:
 };
 
 struct crypto_com_spot_assembly
-    : nom::assembly<crypto_com_spot_assembly, asio_service, app_terminator, symbol_output, crypto_com_spot_client>
+    : nom::assembly<crypto_com_spot_assembly, nom::asio_service, app_terminator, symbol_output, crypto_com_spot_client>
 {
 };
 

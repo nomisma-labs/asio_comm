@@ -165,7 +165,8 @@ private:
 };
 
 struct hyperliquid_perp_assembly
-    : nom::assembly<hyperliquid_perp_assembly, asio_service, app_terminator, symbol_output, hyperliquid_perp_client>
+    : nom::
+          assembly<hyperliquid_perp_assembly, nom::asio_service, app_terminator, symbol_output, hyperliquid_perp_client>
 {
 };
 

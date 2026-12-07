@@ -162,7 +162,7 @@ private:
 };
 
 struct coinbase_spot_assembly
-    : nom::assembly<coinbase_spot_assembly, asio_service, app_terminator, symbol_output, coinbase_spot_client>
+    : nom::assembly<coinbase_spot_assembly, nom::asio_service, app_terminator, symbol_output, coinbase_spot_client>
 {
 };
 

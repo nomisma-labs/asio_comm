@@ -170,7 +170,7 @@ private:
 };
 
 struct binance_perp_assembly
-    : nom::assembly<binance_perp_assembly, asio_service, app_terminator, symbol_output, binance_perp_client>
+    : nom::assembly<binance_perp_assembly, nom::asio_service, app_terminator, symbol_output, binance_perp_client>
 {
 };
 

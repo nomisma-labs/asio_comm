@@ -170,7 +170,7 @@ private:
 };
 
 struct htx_spot_assembly
-    : nom::assembly<htx_spot_assembly, asio_service, app_terminator, symbol_output, htx_spot_client>
+    : nom::assembly<htx_spot_assembly, nom::asio_service, app_terminator, symbol_output, htx_spot_client>
 {
 };
 

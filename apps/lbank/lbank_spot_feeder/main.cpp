@@ -211,7 +211,7 @@ private:
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
 struct lbank_spot_assembly
-    : nom::assembly<lbank_spot_assembly, asio_service, app_terminator, market_data_logger, lbank_spot_client>
+    : nom::assembly<lbank_spot_assembly, nom::asio_service, app_terminator, market_data_logger, lbank_spot_client>
 {
 };
 

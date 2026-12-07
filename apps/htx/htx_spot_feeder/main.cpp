@@ -266,7 +266,7 @@ private:
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
 struct htx_spot_assembly
-    : nom::assembly<htx_spot_assembly, asio_service, app_terminator, market_data_logger, htx_spot_client>
+    : nom::assembly<htx_spot_assembly, nom::asio_service, app_terminator, market_data_logger, htx_spot_client>
 {
 };
 

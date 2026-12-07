@@ -162,7 +162,7 @@ private:
 };
 
 struct kraken_spot_assembly
-    : nom::assembly<kraken_spot_assembly, asio_service, app_terminator, symbol_output, kraken_spot_client>
+    : nom::assembly<kraken_spot_assembly, nom::asio_service, app_terminator, symbol_output, kraken_spot_client>
 {
 };
 

@@ -171,7 +171,7 @@ private:
 };
 
 struct gate_spot_assembly
-    : nom::assembly<gate_spot_assembly, asio_service, app_terminator, symbol_output, gate_spot_client>
+    : nom::assembly<gate_spot_assembly, nom::asio_service, app_terminator, symbol_output, gate_spot_client>
 {
 };
 

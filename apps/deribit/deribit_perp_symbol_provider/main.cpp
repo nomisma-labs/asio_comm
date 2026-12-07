@@ -162,7 +162,7 @@ private:
 };
 
 struct deribit_perp_assembly
-    : nom::assembly<deribit_perp_assembly, asio_service, app_terminator, symbol_output, deribit_perp_client>
+    : nom::assembly<deribit_perp_assembly, nom::asio_service, app_terminator, symbol_output, deribit_perp_client>
 {
 };
 

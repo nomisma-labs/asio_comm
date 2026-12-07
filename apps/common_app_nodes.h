@@ -35,16 +35,7 @@ namespace nom::event
     };
 } // namespace nom::event
 
-template <typename Traits> struct asio_service
-{
-    struct context_mixin
-    {
-        // The assembly constructs context services before nodes and destroys them after nodes.
-        boost::asio::io_context io;
-    };
-};
-
-// Place after asio_service and before every other stop handler: pass_request visits later nodes.
+// Place after nom::asio_service and before every other stop handler: pass_request visits later nodes.
 // Config supplies exit_after_sec and require_completion; the timer starts on feed_event::connected.
 // Providers require a completed event for success and keep stop diagnostics on stderr.
 template <typename Traits> class app_terminator

@@ -183,7 +183,7 @@ private:
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
 struct okex_spot_assembly
-    : nom::assembly<okex_spot_assembly, asio_service, app_terminator, market_data_logger, okex_spot_client>
+    : nom::assembly<okex_spot_assembly, nom::asio_service, app_terminator, market_data_logger, okex_spot_client>
 {
 };
 

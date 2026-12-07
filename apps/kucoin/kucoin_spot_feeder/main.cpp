@@ -230,7 +230,7 @@ private:
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
 struct kucoin_spot_assembly
-    : nom::assembly<kucoin_spot_assembly, asio_service, app_terminator, market_data_logger, kucoin_spot_client>
+    : nom::assembly<kucoin_spot_assembly, nom::asio_service, app_terminator, market_data_logger, kucoin_spot_client>
 {
 };
 

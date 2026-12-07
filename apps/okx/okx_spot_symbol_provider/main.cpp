@@ -169,7 +169,7 @@ private:
 };
 
 struct okx_spot_assembly
-    : nom::assembly<okx_spot_assembly, asio_service, app_terminator, symbol_output, okx_spot_client>
+    : nom::assembly<okx_spot_assembly, nom::asio_service, app_terminator, symbol_output, okx_spot_client>
 {
 };
 

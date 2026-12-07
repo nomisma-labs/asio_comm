@@ -202,7 +202,7 @@ private:
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
 struct upbit_spot_assembly
-    : nom::assembly<upbit_spot_assembly, asio_service, app_terminator, market_data_logger, upbit_spot_client>
+    : nom::assembly<upbit_spot_assembly, nom::asio_service, app_terminator, market_data_logger, upbit_spot_client>
 {
 };
 

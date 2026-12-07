@@ -150,7 +150,8 @@ private:
     nom::web_socket client_;
 };
 
-struct resubscribe_assembly : nom::assembly<resubscribe_assembly, asio_service, market_data_logger, resubscribe_client>
+struct resubscribe_assembly
+    : nom::assembly<resubscribe_assembly, nom::asio_service, market_data_logger, resubscribe_client>
 {
 };
 

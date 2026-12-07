@@ -165,7 +165,8 @@ private:
 };
 
 struct hyperliquid_spot_assembly
-    : nom::assembly<hyperliquid_spot_assembly, asio_service, app_terminator, symbol_output, hyperliquid_spot_client>
+    : nom::
+          assembly<hyperliquid_spot_assembly, nom::asio_service, app_terminator, symbol_output, hyperliquid_spot_client>
 {
 };
 

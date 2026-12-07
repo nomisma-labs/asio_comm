@@ -169,7 +169,7 @@ private:
 };
 
 struct bitget_spot_assembly
-    : nom::assembly<bitget_spot_assembly, asio_service, app_terminator, symbol_output, bitget_spot_client>
+    : nom::assembly<bitget_spot_assembly, nom::asio_service, app_terminator, symbol_output, bitget_spot_client>
 {
 };
 
