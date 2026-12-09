@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-10
+
+- Add feeders and symbol providers for 13 markets, bringing coverage to all 32 supported spot and
+  perpetual markets across 17 venues. Rename `okex_spot_feeder` to `okx_spot_feeder`.
+- Add opt-in WebSocket per-message compression for the XT perpetual feeder through `ws_params::permessage_deflate`.
+- Make `conn_test.sh --build` verify every registered feeder and symbol provider. The connectivity
+  report lists catalog sizes, received market-data messages and observed channels for every market.
+
 ## [0.11.2] - 2026-12-09
 
 - Use `nom_core` v0.7.4 with the consolidated base headers.
