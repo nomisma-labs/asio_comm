@@ -32,7 +32,7 @@ def feeder_subscription(client):
         return "BTCUSDT,ETHUSDT", [{"method": "SUBSCRIBE", "params": ["btcusdt@trade", "ethusdt@trade"], "id": 1}]
     exchange = client.name.split("_")[0]
     symbols = {"bitflyer": ["BTC_JPY", "ETH_JPY"], "deribit": ["BTC-PERPETUAL", "ETH-PERPETUAL"],
-               "okex": ["BTC-USDT", "ETH-USDT"]}[exchange]
+               "okx": ["BTC-USDT", "ETH-USDT"]}[exchange]
     return ",".join(symbols), subscriptions(exchange, symbols, ["trade"])
 
 

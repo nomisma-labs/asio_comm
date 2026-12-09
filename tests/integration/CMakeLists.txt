@@ -80,7 +80,7 @@ if(nom_build_tests)
             bitflyer_spot_feeder bitget_spot_feeder bybit_spot_feeder coinbase_spot_feeder
             crypto_com_spot_feeder deribit_perp_feeder gate_spot_feeder htx_spot_feeder
             hyperliquid_perp_feeder hyperliquid_spot_feeder kraken_spot_feeder kucoin_spot_feeder
-            lbank_spot_feeder mexc_spot_feeder okex_spot_feeder upbit_spot_feeder xt_spot_feeder)
+            lbank_spot_feeder mexc_spot_feeder okx_spot_feeder upbit_spot_feeder xt_spot_feeder)
         if(TARGET ${feeder})
             list(APPEND feeder_exit_args --client $<TARGET_FILE:${feeder}>)
         endif()
@@ -131,7 +131,7 @@ endif()
 
 if(nom_build_tests)
     set(exchange_feeder_args)
-    foreach(exchange IN ITEMS bitflyer deribit okex)
+    foreach(exchange IN ITEMS bitflyer deribit okx)
         if(exchange STREQUAL "deribit")
             set(feeder_target ${exchange}_perp_feeder)
         else()

@@ -74,10 +74,10 @@ template <typename Traits> struct market_data_logger
     }
 };
 
-template <typename Traits> class okex_spot_client
+template <typename Traits> class okx_spot_client
 {
 public:
-    explicit okex_spot_client(const app_config& config)
+    explicit okx_spot_client(const app_config& config)
         : requests_(subscription_requests(config)),
           client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
           ping_timer_(nom::ctx(this).io.get_executor())
@@ -182,14 +182,14 @@ private:
 };
 
 // Keep the terminator before every other stop handler: pass_request only visits later nodes.
-struct okex_spot_assembly
-    : nom::assembly<okex_spot_assembly, nom::asio_service, app_terminator, market_data_logger, okex_spot_client>
+struct okx_spot_assembly
+    : nom::assembly<okx_spot_assembly, nom::asio_service, app_terminator, market_data_logger, okx_spot_client>
 {
 };
 
-struct app : nom::relay<okex_spot_assembly>
+struct app : nom::relay<okx_spot_assembly>
 {
-    explicit app(const app_config& config) : nom::relay<okex_spot_assembly>(config)
+    explicit app(const app_config& config) : nom::relay<okx_spot_assembly>(config)
     {
     }
 
@@ -209,8 +209,8 @@ int main(int argc, char** argv)
 {
     if (argc == 2 && std::string_view(argv[1]) == "--help")
     {
-        std::cout << "Usage: okex_spot_feeder [--symbols BTC-USDT,ETH-USDT]\n"
-                     "                           [--channels ticker,trade,depth] [--endpoint wss://HOST/ws]\n"
+        std::cout << "Usage: okx_spot_feeder [--symbols BTC-USDT,ETH-USDT]\n"
+                     "                          [--channels ticker,trade,depth] [--endpoint wss://HOST/ws]\n"
                      "Defaults: BTC-USDT, all three channels, wss://ws.okx.com/ws/v5/public.\n"
                      "Log all incoming messages until disconnected or stopped with Ctrl+C.\n";
         std::cout << "Optional: --exit-after-sec SECONDS (default: no limit).\n"

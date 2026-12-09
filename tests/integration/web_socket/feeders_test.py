@@ -89,7 +89,7 @@ def subscriptions(exchange, symbols, channels):
         names = {'ticker': 'ticker', 'trade': 'trades', 'depth': 'book'}
         return [{'jsonrpc': '2.0', 'id': 1, 'method': 'public/subscribe', 'params': {
             'channels': [f'{names[channel]}.{symbol}.100ms' for symbol in symbols for channel in channels]}}]
-    assert exchange == 'okex'
+    assert exchange == 'okx'
     names = {'ticker': 'tickers', 'trade': 'trades', 'depth': 'books'}
     return [{'op': 'subscribe', 'args': [{'channel': names[channel], 'instId': symbol}
                                        for symbol in symbols for channel in channels]}]
@@ -105,7 +105,7 @@ def check_exchange(exchange, client, context, certificate):
             '{"jsonrpc":"2.0","id":1,"result":["book.BTC-PERPETUAL.100ms"]}',
             '{"jsonrpc":"2.0","method":"subscription","params":{"channel":"book.BTC-PERPETUAL.100ms",'
             '"data":{"type":"snapshot","change_id":1,"bids":[],"asks":[]}}}'], 'control'),
-        'okex': (['BTC-USDT', 'ETH-USDT'], [
+        'okx': (['BTC-USDT', 'ETH-USDT'], [
             '{"event":"subscribe","arg":{"channel":"books","instId":"BTC-USDT"}}',
             '{"arg":{"channel":"books","instId":"BTC-USDT"},"action":"snapshot",'
             '"data":[{"asks":[],"bids":[],"seqId":1}]}'], 'text'),
@@ -130,7 +130,7 @@ def check_exchange(exchange, client, context, certificate):
 
 def main():
     parser = argparse.ArgumentParser()
-    for exchange in ('bitflyer', 'deribit', 'okex'):
+    for exchange in ('bitflyer', 'deribit', 'okx'):
         parser.add_argument(f'--{exchange}-client')
     parser.add_argument('--openssl', required=True)
     args = parser.parse_args()
@@ -147,7 +147,7 @@ def main():
         # Keepalive checks take twenty seconds; the three independent peers run concurrently.
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = [pool.submit(check_exchange, exchange, client, context, certificate)
-                       for exchange in ('bitflyer', 'deribit', 'okex')
+                       for exchange in ('bitflyer', 'deribit', 'okx')
                        if (client := getattr(args, f'{exchange}_client'))]
             for result in results:
                 result.result()

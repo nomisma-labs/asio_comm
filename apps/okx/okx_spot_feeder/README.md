@@ -1,6 +1,6 @@
 # OKX Spot feeder
 
-`okex_spot_feeder` logs public market data using `nom::web_socket` and `spd_logger`.
+`okx_spot_feeder` logs public market data using `nom::web_socket` and `spd_logger`.
 Defaults are `BTC-USDT` with `ticker`, `trade`, and `depth`.
 
 ## Build and run
@@ -9,11 +9,11 @@ Follow the [build prerequisites](../../../docs/kit/build.md#toolchain), then run
 
 ```bash
 cmake --preset dev
-cmake --build --preset dev --target okex_spot_feeder
-./build/dev/bin/okex_spot_feeder
-./build/dev/bin/okex_spot_feeder --exit-after-sec 10
-./build/dev/bin/okex_spot_feeder --symbols BTC-USDT,ETH-USDT --channels trade,depth
-./build/dev/bin/okex_spot_feeder --help
+cmake --build --preset dev --target okx_spot_feeder
+./build/dev/bin/okx_spot_feeder
+./build/dev/bin/okx_spot_feeder --exit-after-sec 10
+./build/dev/bin/okx_spot_feeder --symbols BTC-USDT,ETH-USDT --channels trade,depth
+./build/dev/bin/okx_spot_feeder --help
 ```
 
 ## Runtime and shutdown
@@ -43,7 +43,7 @@ No configuration file or credentials are needed.
 
 One `subscribe` request contains each selected channel and `instId`. `books` supplies an
 initial 400-level snapshot followed by incremental updates. Symbols use `BASE-QUOTE` syntax.
-The endpoint uses port 443. The executable keeps the requested `okex` name.
+The endpoint uses port 443.
 
 An application timer sends text `ping` every 20 seconds. Text `pong` replies are logged;
 they do not establish market-data freshness. The ping timer is canceled when the feed ends.
@@ -59,15 +59,15 @@ borrowed payload during its callback. See the [WebSocket contract](../../../docs
 The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
 Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
 
-`okex_spot_assembly` in [main.cpp](main.cpp) composes four nodes:
+`okx_spot_assembly` in [main.cpp](main.cpp) composes four nodes:
 
 - `asio_service` contributes the shared `io_context` through its `context_mixin`.
 - `app_terminator` owns signals and an optional exit timer; its context mixin exposes the exit result.
 - `market_data_logger` handles `nom::event::market_data` responses and logs the payload.
-- `okex_spot_client` handles `nom::event::service_command` requests, owns the WebSocket
+- `okx_spot_client` handles `nom::event::service_command` requests, owns the WebSocket
   connections and timers, and adapts WebSocket callbacks into market-data responses.
 
-`app` derives from `nom::relay<okex_spot_assembly>`. Its `start()` sends the start command
+`app` derives from `nom::relay<okx_spot_assembly>`. Its `start()` sends the start command
 through the relay and runs the context. The client sends each received payload back through
 `pass_response()` to the logger. Stop commands cancel timers and close the connections.
 

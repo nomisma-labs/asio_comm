@@ -15,7 +15,7 @@
 - [Binance perpetual futures feeder](../apps/binance/binance_perp_feeder/README.md): USDⓈ-M subscriptions and logging.
 - [Bitflyer Spot feeder](../apps/bitflyer/bitflyer_spot_feeder/README.md): public ticker, executions and board data.
 - [Deribit perpetual futures feeder](../apps/deribit/deribit_perp_feeder/README.md): public ticker, trades and order books.
-- [OKX Spot feeder](../apps/okx/okex_spot_feeder/README.md): public subscriptions and text heartbeats.
+- [OKX Spot feeder](../apps/okx/okx_spot_feeder/README.md): public subscriptions and text heartbeats.
 - [WebSocket example](../apps/web_socket_example/README.md): run the client example and configure
   its parameters.
 - [Logging and relay example](../apps/asio_comm_example/README.md): direct C++ settings, logging
