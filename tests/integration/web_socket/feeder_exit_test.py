@@ -31,8 +31,10 @@ def feeder_subscription(client):
     if client.name in ("binance_spot_feeder", "binance_perp_feeder"):
         return "BTCUSDT,ETHUSDT", [{"method": "SUBSCRIBE", "params": ["btcusdt@trade", "ethusdt@trade"], "id": 1}]
     exchange = client.name.split("_")[0]
-    symbols = {"bitflyer": ["BTC_JPY", "ETH_JPY"], "deribit": ["BTC-PERPETUAL", "ETH-PERPETUAL"],
-               "okx": ["BTC-USDT", "ETH-USDT"]}[exchange]
+    symbols = {"bitflyer_spot_feeder": ["BTC_JPY", "ETH_JPY"],
+               "deribit_perp_feeder": ["BTC-PERPETUAL", "ETH-PERPETUAL"],
+               "okx_spot_feeder": ["BTC-USDT", "ETH-USDT"],
+               "okx_perp_feeder": ["BTC-USDT-SWAP", "ETH-USDT-SWAP"]}[client.name]
     return ",".join(symbols), subscriptions(exchange, symbols, ["trade"])
 
 

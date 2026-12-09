@@ -44,6 +44,7 @@ add_custom_target(feeders DEPENDS
     kucoin_spot_feeder
     lbank_spot_feeder
     mexc_spot_feeder
+    okx_perp_feeder
     okx_spot_feeder
     upbit_spot_feeder
     xt_spot_feeder)

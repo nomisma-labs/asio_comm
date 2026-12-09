@@ -80,7 +80,7 @@ if(nom_build_tests)
             bitflyer_spot_feeder bitget_spot_feeder bybit_spot_feeder coinbase_spot_feeder
             crypto_com_spot_feeder deribit_perp_feeder gate_spot_feeder htx_spot_feeder
             hyperliquid_perp_feeder hyperliquid_spot_feeder kraken_spot_feeder kucoin_spot_feeder
-            lbank_spot_feeder mexc_spot_feeder okx_spot_feeder upbit_spot_feeder xt_spot_feeder)
+            lbank_spot_feeder mexc_spot_feeder okx_perp_feeder okx_spot_feeder upbit_spot_feeder xt_spot_feeder)
         if(TARGET ${feeder})
             list(APPEND feeder_exit_args --client $<TARGET_FILE:${feeder}>)
         endif()
@@ -141,6 +141,9 @@ if(nom_build_tests)
             list(APPEND exchange_feeder_args --${exchange}-client $<TARGET_FILE:${feeder_target}>)
         endif()
     endforeach()
+    if(TARGET okx_perp_feeder)
+        list(APPEND exchange_feeder_args --okx-perp-client $<TARGET_FILE:okx_perp_feeder>)
+    endif()
     if(exchange_feeder_args)
         find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
         find_program(openssl_executable openssl REQUIRED)

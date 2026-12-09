@@ -89,7 +89,7 @@ def subscriptions(exchange, symbols, channels):
         names = {'ticker': 'ticker', 'trade': 'trades', 'depth': 'book'}
         return [{'jsonrpc': '2.0', 'id': 1, 'method': 'public/subscribe', 'params': {
             'channels': [f'{names[channel]}.{symbol}.100ms' for symbol in symbols for channel in channels]}}]
-    assert exchange == 'okx'
+    assert exchange in ('okx', 'okx_perp')
     names = {'ticker': 'tickers', 'trade': 'trades', 'depth': 'books'}
     return [{'op': 'subscribe', 'args': [{'channel': names[channel], 'instId': symbol}
                                        for symbol in symbols for channel in channels]}]
@@ -109,6 +109,10 @@ def check_exchange(exchange, client, context, certificate):
             '{"event":"subscribe","arg":{"channel":"books","instId":"BTC-USDT"}}',
             '{"arg":{"channel":"books","instId":"BTC-USDT"},"action":"snapshot",'
             '"data":[{"asks":[],"bids":[],"seqId":1}]}'], 'text'),
+        'okx_perp': (['BTC-USDT-SWAP', 'BTC-USD_UM-SWAP'], [
+            '{"event":"subscribe","arg":{"channel":"books","instId":"BTC-USDT-SWAP"}}',
+            '{"arg":{"channel":"books","instId":"BTC-USDT-SWAP"},"action":"snapshot",'
+            '"data":[{"asks":[["60001","2","0","1"]],"bids":[],"prevSeqId":-1,"seqId":1}]}'], 'text'),
     }[exchange]
     run_case(client, context, certificate, [],
              subscriptions(exchange, symbols[:1], ['ticker', 'trade', 'depth']), messages, keepalive)
@@ -120,6 +124,10 @@ def check_exchange(exchange, client, context, certificate):
              subscriptions(exchange, symbols[:1], ['ticker']), ['{"error":{"message":"invalid subscription"}}'])
     invalid_options = [['--symbols', symbols[0] + ','], ['--symbols', ''], ['--symbols', 'BTC"USD'], ['--channels', 'unknown'],
                        ['--channels', ''], ['--symbols', ','], ['--endpoint']]
+    if exchange == 'okx_perp':
+        invalid_options.extend(['--symbols', symbol] for symbol in (
+            'BTC-USDT', 'BTC-USD-261225', 'BTC-USD-261225-60000-C', '-USD-SWAP',
+            'BTC--SWAP', 'BTC-USDT-EXTRA-SWAP', ','.join(['BTC-USDT-SWAP'] * 600)))
     for options in invalid_options:
         result = subprocess.run([client, *options], text=True, capture_output=True, timeout=3)
         assert result.returncode == 1 and result.stderr and 'Connecting' not in result.stdout, result
@@ -129,9 +137,10 @@ def check_exchange(exchange, client, context, certificate):
 
 
 def main():
+    exchanges = ('bitflyer', 'deribit', 'okx', 'okx_perp')
     parser = argparse.ArgumentParser()
-    for exchange in ('bitflyer', 'deribit', 'okx'):
-        parser.add_argument(f'--{exchange}-client')
+    for exchange in exchanges:
+        parser.add_argument(f'--{exchange.replace("_", "-")}-client')
     parser.add_argument('--openssl', required=True)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='asio-comm-feeders-') as directory:
@@ -144,10 +153,10 @@ def main():
         )
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(certificate, key)
-        # Keepalive checks take twenty seconds; the three independent peers run concurrently.
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        # Each keepalive check waits twenty seconds on its own local peer.
+        with ThreadPoolExecutor(max_workers=len(exchanges)) as pool:
             results = [pool.submit(check_exchange, exchange, client, context, certificate)
-                       for exchange in ('bitflyer', 'deribit', 'okx')
+                       for exchange in exchanges
                        if (client := getattr(args, f'{exchange}_client'))]
             for result in results:
                 result.result()
