@@ -420,6 +420,9 @@ namespace nom
                         websocket::stream_base::timeout{.handshake_timeout = websocket::stream_base::none(),
                                                         .idle_timeout = websocket::stream_base::none(),
                                                         .keep_alive_pings = false});
+                    websocket::permessage_deflate compression{};
+                    compression.client_enable = parent_->params_.permessage_deflate;
+                    stream_.set_option(compression);
                     stream_.read_message_max(parent_->params_.max_message_size);
                     stream_.set_option(websocket::stream_base::decorator(
                         [this](websocket::request_type& req)

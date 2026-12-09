@@ -18,12 +18,16 @@ import time
 def executable(path, body):
     path.write_text("#!/usr/bin/env bash\n" + body + "\n")
     path.chmod(0o755)
+    if path.parent.name == "bin" and path.name.endswith(("_feeder", "_symbol_provider")):
+        with (path.parent.parent / "apps/conn_test_apps.txt").open("a") as manifest:
+            print(path.name, file=manifest)
 
 
 def build_directory(root, name):
     folder = root / name
     folder.mkdir()
     (folder / "bin").mkdir()
+    (folder / "apps").mkdir()
     (folder / "CMakeCache.txt").write_text(
         f"CMAKE_PROJECT_NAME:STATIC=asio_comm\nCMAKE_CACHEFILE_DIR:INTERNAL={folder}\n")
     return folder
@@ -121,6 +125,8 @@ echo 'Received 14 bytes from local' >&2
 ''')
         executable(folder / "bin/binance_spot_sbe_feeder", "exit 9")
         executable(folder / "bin/ignored_example", "touch should_not_run")
+        stale = folder / "bin/obsolete_feeder"
+        shutil.copy2(folder / "bin/ignored_example", stale)
         start = time.monotonic()
         result = run(script, folder, ["--delay-sec", "1"], env)
         duration = time.monotonic() - start
@@ -134,6 +140,13 @@ echo 'Received 14 bytes from local' >&2
             if row.startswith(("| a_feeder |", "| b_symbol_provider |")):
                 assert float(row.split('|')[4]) >= 0, row
         assert not (folder / "should_not_run").exists()
+
+        old_build = build_directory(root, "old_build")
+        shutil.copy2(folder / "bin/a_feeder", old_build / "bin/okx_spot_feeder")
+        shutil.copy2(stale, old_build / "bin/retired_spot_feeder")
+        result = run(script, old_build, ["--delay-sec", "0"], env)
+        assert result.returncode == 0 and "| okx_spot_feeder | PASS |" in report(old_build), result
+        assert "retired_spot_feeder" not in report(old_build) and not (old_build / "should_not_run").exists()
 
         failure = build_directory(root, "failure")
         executable(failure / "bin/a_feeder", '''
@@ -173,10 +186,15 @@ echo data
 echo 'Received 4 bytes from local' >&2
 EOF
 chmod +x bin/built_symbol_provider
+echo built_symbol_provider >> apps/conn_test_apps.txt
 ''')
         build_env = dict(env, PATH=f"{fake_tools}:{env['PATH']}", CMAKE_BUILD_PARALLEL_LEVEL="4")
         result = run(script, built, ["--build", "--delay-sec", "0"], build_env)
         assert result.returncode == 0 and "Build succeeded" in report(built), result
+        incomplete = build_directory(root, "incomplete_build")
+        (incomplete / "apps/conn_test_apps.txt").write_text("missing_feeder\n")
+        result = run(script, incomplete, ["--build"], build_env)
+        assert result.returncode == 2 and "missing_feeder" in result.stderr, result
         executable(fake_tools / "cmake", "exit 9")
         broken_build = build_directory(root, "failed_build")
         assert run(script, broken_build, ["--build"], build_env).returncode == 2

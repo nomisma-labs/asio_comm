@@ -18,11 +18,11 @@ import tempfile
 import threading
 import time
 
-# Reuse the existing exchange wire fixtures; applications themselves never parse JSON with a DOM.
+# Reuse the exchange wire fixtures for the lifecycle cases.
 sys.path.insert(0, str(Path(__file__).resolve().parent / "web_socket"))
 from web_socket.exchange_apps_test import PROVIDERS, message
 from web_socket.loopback_test import handshake, read_frame
-from https.symbol_providers_test import fixtures
+from https.symbol_providers_test import fixtures, read_request
 
 
 def response_fixture(client):
@@ -86,12 +86,11 @@ def run_case(client, context, certificate, mode):
                             kind, data = read_frame(connection)
                             assert kind == 0x81 and json.loads(data) == request, data
                         else:
-                            data = b""
-                            while not data.endswith(b"\r\n\r\n"):
-                                part = connection.recv(1)
-                                assert part, "Closed before HTTP request"
-                                data += part
-                            assert data.startswith(b"GET /catalog HTTP/1.1\r\n"), data
+                            start, _, body = read_request(connection)
+                            method = "POST" if client.name == "lbank_perp_symbol_provider" else "GET"
+                            assert start == f"{method} /catalog HTTP/1.1", start
+                            if method == "POST":
+                                assert json.loads(body) == {"category": "linear"}
                         if mode in ("success", "api_error", "output_failure"):
                             if is_ws:
                                 message(connection, payload)

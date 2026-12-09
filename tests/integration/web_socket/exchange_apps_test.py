@@ -17,12 +17,23 @@ import subprocess
 import tempfile
 import threading
 import time
+import zlib
 
 from loopback_test import handshake, read_frame
 from symbol_provider_test import frame_header
 
 
 PROVIDERS = {
+    'deribit_spot_symbol_provider': (
+        {'jsonrpc': '2.0', 'id': 1, 'method': 'public/get_instruments',
+         'params': {'currency': 'any', 'kind': 'spot', 'expired': False}},
+        {'jsonrpc': '2.0', 'method': 'heartbeat'},
+        {'jsonrpc': '2.0', 'id': 1, 'result': [{'kind': 'spot', 'instrument_name': 'BTC_USDT'}]}),
+    'kraken_perp_symbol_provider': (
+        {'method': 'subscribe', 'params': {'channel': 'instrument', 'asset_class': 'derivatives',
+                                          'snapshot': True}, 'req_id': 1},
+        {'method': 'subscribe', 'success': True},
+        {'channel': 'instrument', 'type': 'snapshot', 'data': {'pairs': [{'symbol': 'PF_XBTUSD'}], 'assets': []}}),
     'coinbase_spot_symbol_provider': (
         {'type': 'subscribe', 'channels': ['status']},
         {'type': 'subscriptions'},
@@ -52,6 +63,37 @@ PROVIDERS = {
 # Each fixture fixes a documented channel selection on one socket. Two-symbol cases also check
 # wire casing, symbol syntax and multiplexing; this deliberately avoids a JSON parser in the apps.
 FEEDERS = {
+    'bitget_perp_feeder': ('BTCUSDT,ETHUSDT', [{'op': 'subscribe', 'args': [
+        {'instType': 'usdt-futures', 'topic': 'publicTrade', 'symbol': 'BTCUSDT'},
+        {'instType': 'usdt-futures', 'topic': 'publicTrade', 'symbol': 'ETHUSDT'}]}]),
+    'bybit_perp_feeder': ('BTCUSDT,ETHUSDT', [
+        {'op': 'subscribe', 'args': ['publicTrade.BTCUSDT', 'publicTrade.ETHUSDT']}]),
+    'coinbase_perp_feeder': ('BTC_USDC-PERPETUAL,ETH_USDC-PERPETUAL', [
+        {'jsonrpc': '2.0', 'id': 1, 'method': 'public/subscribe',
+         'params': {'channels': ['trades.BTC_USDC-PERPETUAL.100ms', 'trades.ETH_USDC-PERPETUAL.100ms']}}]),
+    'crypto_com_perp_feeder': ('BTCUSD-PERP,ETHUSD-PERP', [
+        {'id': 1, 'method': 'subscribe', 'params': {'channels': ['trade.BTCUSD-PERP', 'trade.ETHUSD-PERP']}}]),
+    'deribit_spot_feeder': ('BTC_USDT,ETH_USDT', [
+        {'jsonrpc': '2.0', 'id': 1, 'method': 'public/subscribe',
+         'params': {'channels': ['trades.BTC_USDT.100ms', 'trades.ETH_USDT.100ms']}}]),
+    'gate_perp_feeder': ('BTC_USDT,ETH_USDT', [
+        {'channel': 'futures.trades', 'event': 'subscribe', 'payload': ['BTC_USDT', 'ETH_USDT']}]),
+    'htx_perp_feeder': ('BTC-USDT,ETH-USDT', [
+        {'sub': 'market.BTC-USDT.trade.detail', 'id': '1'}, {'sub': 'market.ETH-USDT.trade.detail', 'id': '2'}]),
+    'kraken_perp_feeder': ('PF_XBTUSD,PF_ETHUSD', [
+        {'method': 'subscribe', 'params': {'asset_class': 'derivatives', 'channel': 'trade',
+                                         'symbol': ['PF_XBTUSD', 'PF_ETHUSD'], 'snapshot': True}, 'req_id': 1}]),
+    'kucoin_perp_feeder': ('XBTUSDTM,ETHUSDTM', [
+        {'id': '1', 'action': 'SUBSCRIBE', 'tradeType': 'FUTURES', 'channel': 'trade', 'symbol': 'XBTUSDTM'},
+        {'id': '2', 'action': 'SUBSCRIBE', 'tradeType': 'FUTURES', 'channel': 'trade', 'symbol': 'ETHUSDTM'}]),
+    'lbank_perp_feeder': ('BTCUSDT,ETHUSDT', [
+        {'op': 'sub', 'tid': '1', 'tps': [{'t': 'trade', 'ch': 'linear', 'p': {'pairs': ['BTCUSDT']}}]},
+        {'op': 'sub', 'tid': '2', 'tps': [{'t': 'trade', 'ch': 'linear', 'p': {'pairs': ['ETHUSDT']}}]}]),
+    'mexc_perp_feeder': ('BTC_USDT,ETH_USDT', [
+        {'method': 'sub.deal', 'param': {'symbol': 'BTC_USDT'}, 'gzip': False},
+        {'method': 'sub.deal', 'param': {'symbol': 'ETH_USDT'}, 'gzip': False}]),
+    'xt_perp_feeder': ('BTC_USDT,ETH_USDT', [
+        {'method': 'SUBSCRIBE', 'params': ['trade@btc_usdt', 'trade@eth_usdt'], 'id': '1'}]),
     'coinbase_spot_feeder': ('BTC-USD,ETH-USD', [
         {'type': 'subscribe', 'product_ids': ['BTC-USD', 'ETH-USD'], 'channels': ['heartbeat', 'matches']}]),
     'upbit_spot_feeder': ('SGD-BTC,SGD-ETH', [[
@@ -91,6 +133,12 @@ FEEDERS = {
         {'method': 'SUBSCRIBE', 'params': ['btcusdt@trade', 'ethusdt@trade'], 'id': 1}]),
 }
 HEARTBEATS = {
+    'bitget_perp_feeder': 'ping',
+    'bybit_perp_feeder': {'op': 'ping'},
+    'kucoin_perp_feeder': {'op': 'ping', 'id': 'keepalive'},
+    'lbank_perp_feeder': {'op': 'ping'},
+    'mexc_perp_feeder': {'method': 'ping'},
+    'xt_perp_feeder': 'ping',
     'bybit_spot_feeder': {'op': 'ping'},
     'bitget_spot_feeder': 'ping',
     'kucoin_spot_feeder': {'op': 'ping', 'id': 'keepalive'},
@@ -114,7 +162,7 @@ def fragmented(connection, payload):
     connection.sendall(frame_header(0x80, len(payload) - cut) + payload[cut:])
 
 
-def run_peer(client, context, certificate, options, serve, expected):
+def run_peer(client, context, certificate, options, serve, expected, compression=False):
     errors = []
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))
@@ -129,7 +177,7 @@ def run_peer(client, context, certificate, options, serve, expected):
                     raw.settimeout(24)
                     with context.wrap_socket(raw, server_side=True) as connection:
                         headers = {'x-mbx-apikey': 'loopback-test-only'} if 'sbe' in client.name else {}
-                        handshake(connection, port, expected_headers=headers, target='/public')
+                        handshake(connection, port, expected_headers=headers, target='/public', compression=compression)
                         serve(connection)
             except BaseException as error:
                 errors.append(repr(error))
@@ -174,6 +222,16 @@ def check_provider(client, context, cert):
     assert separator and b' connecting with params {' in connection_log, (client.name, stdout)
     assert not output and b'API error' in stderr, (client.name, stdout, stderr)
 
+    if client.name == 'kraken_perp_symbol_provider':
+        def mixed(connection):
+            read_frame(connection)
+            message(connection, dict(catalog, data={'pairs': [
+                {'symbol': 'PF_XBTUSD'}, {'symbol': 'FF_XBTUSD_261225'}, {'symbol': 'PI_XBTUSD'}], 'assets': []}))
+            assert not connection.recv(1024)
+        stdout, _ = run_peer(client, context, cert, [], mixed, 0)
+        filtered = json.loads(stdout.partition(b'\n')[2])
+        assert filtered['data']['pairs'] == [{'symbol': 'PF_XBTUSD'}, {'symbol': 'PI_XBTUSD'}]
+
     # An acknowledgement without a catalog must never become a successful empty result.
     def ack_only(connection):
         read_frame(connection)
@@ -190,7 +248,7 @@ def check_feeder(client, context, cert):
     started_ns = time.time_ns()
     symbols, requests = FEEDERS[client.name]
     options = ['--symbols', symbols.lower() if 'hyperliquid' not in client.name else symbols, '--channels', 'trade']
-    binary = client.name in ('binance_spot_sbe_feeder', 'mexc_spot_feeder', 'htx_spot_feeder')
+    binary = client.name in ('binance_spot_sbe_feeder', 'mexc_spot_feeder', 'htx_spot_feeder', 'htx_perp_feeder')
     marker = 'MARKET_BODY_MUST_STAY_HIDDEN'
 
     def serve(connection):
@@ -198,22 +256,25 @@ def check_feeder(client, context, cert):
             kind, body = read_frame(connection)
             assert kind == 0x81
             actual = json.loads(body)
-            if client.name == 'gate_spot_feeder':
+            if client.name in ('gate_spot_feeder', 'gate_perp_feeder'):
                 seconds = actual.pop('time')
                 assert isinstance(seconds, int) and started_ns // 1_000_000_000 <= seconds <= time.time_ns() // 1_000_000_000
-            if client.name == 'crypto_com_spot_feeder':
+            if client.name in ('crypto_com_spot_feeder', 'crypto_com_perp_feeder'):
                 millis = actual.pop('nonce')
                 assert isinstance(millis, int) and started_ns // 1_000_000 <= millis <= time.time_ns() // 1_000_000
+            if client.name == 'lbank_perp_feeder':
+                millis = actual.pop('ts')
+                assert started_ns // 1_000_000 <= millis <= time.time_ns() // 1_000_000
             assert actual == expected, (client.name, actual, expected)
         # A fragmented JSON reply with an interleaved protocol Ping must remain one data event.
         fragmented(connection, b'{"ack":"complete"}')
         if client.name == 'lbank_spot_feeder':
             message(connection, {'action': 'ping', 'ping': 'echo-token'})
             assert json.loads(read_frame(connection)[1]) == {'action': 'pong', 'pong': 'echo-token'}
-        elif client.name == 'crypto_com_spot_feeder':
+        elif client.name in ('crypto_com_spot_feeder', 'crypto_com_perp_feeder'):
             message(connection, {'id': 42, 'method': 'public/heartbeat', 'code': 0})
             assert json.loads(read_frame(connection)[1]) == {'id': 42, 'method': 'public/respond-heartbeat'}
-        elif client.name == 'htx_spot_feeder':
+        elif client.name in ('htx_spot_feeder', 'htx_perp_feeder'):
             message(connection, gzip.compress(b'{"ping":42}'), True)
             assert json.loads(read_frame(connection)[1]) == {'pong': 42}
         if client.name == 'binance_spot_sbe_feeder':
@@ -224,7 +285,7 @@ def check_feeder(client, context, cert):
             channel = b'spot@public.aggre.deals.v3.api.pb@100ms@BTCUSDT'
             message(connection, b'\x0a' + bytes([len(channel)]) + channel + b'\x12' + bytes([len(marker)]) + marker.encode(), True)
             message(connection, b'\x0a\x80', True)  # A truncated varint cannot expose payload bytes.
-        elif client.name == 'htx_spot_feeder':
+        elif client.name in ('htx_spot_feeder', 'htx_perp_feeder'):
             message(connection, gzip.compress(json.dumps({'ch': 'market.btcusdt.trade.detail', 'data': marker}).encode()), True)
         else:
             message(connection, {'market_sample': marker})
@@ -233,7 +294,10 @@ def check_feeder(client, context, cert):
             kind, body = read_frame(connection)
             assert kind == 0x81
             expected = HEARTBEATS[client.name]
-            assert (body.decode() if isinstance(expected, str) else json.loads(body)) == expected, body
+            actual = body.decode() if isinstance(expected, str) else json.loads(body)
+            if client.name == 'lbank_perp_feeder':
+                assert started_ns // 1_000_000 <= actual.pop('ts') <= time.time_ns() // 1_000_000
+            assert actual == expected, body
         connection.sendall(b'\x88\x02\x03\xe8')
 
     stdout, stderr = run_peer(client, context, cert, options, serve, 1)
@@ -242,11 +306,37 @@ def check_feeder(client, context, cert):
         expected_type = {
             'binance_spot_sbe_feeder': b'SBE:Trades:template=10000',
             'mexc_spot_feeder': b'protobuf:spot@public.aggre.deals.v3.api.pb@100ms@BTCUSDT',
+            'htx_perp_feeder': b'gzip:"market.btcusdt.trade.detail"',
             'htx_spot_feeder': b'gzip:"market.btcusdt.trade.detail"',
         }[client.name]
         assert expected_type in stdout, stdout
     else:
         assert marker.encode() in stdout, stdout
+
+    if client.name in ('deribit_spot_feeder', 'coinbase_perp_feeder'):
+        def partial_ack(connection):
+            _, body = read_frame(connection)
+            channels = json.loads(body)['params']['channels']
+            message(connection, {'jsonrpc': '2.0', 'id': 1, 'result': channels[:1]})
+            assert not connection.recv(1024)
+        stdout, _ = run_peer(client, context, cert, options, partial_ack, 1)
+        assert b'Subscription rejected or incomplete' in stdout
+
+    if client.name == 'xt_perp_feeder':
+        def compressed(connection):
+            kind, body = read_frame(connection)
+            tail = bytes.fromhex('0000ffff')
+            if kind == 0xc1:
+                body = zlib.decompressobj(-15).decompress(body + tail)
+            else:
+                assert kind == 0x81
+            assert json.loads(body) == requests[0]
+            encoder = zlib.compressobj(wbits=-15)
+            wire = (encoder.compress(b'{"market":"compressed depth"}') + encoder.flush(zlib.Z_SYNC_FLUSH))[:-4]
+            connection.sendall(frame_header(0xc1, len(wire)) + wire)
+            connection.sendall(b'\x88\x02\x03\xe8')
+        stdout, _ = run_peer(client, context, cert, options, compressed, 1, compression=True)
+        assert b'{"market":"compressed depth"}' in stdout
 
     # A Spot ticker alone does not provide BBO on these APIs. The ticker selection must also
     # subscribe to the documented level-one book, on the same connection.

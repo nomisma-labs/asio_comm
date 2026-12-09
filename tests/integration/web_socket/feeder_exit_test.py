@@ -44,14 +44,14 @@ def run_case(client, context, certificate, mode):
     times = {}
     symbols, requests = feeder_subscription(client)
     # Crypto.com deliberately waits one second before subscribing.
-    runtime_sec = 2 if client.name == "crypto_com_spot_feeder" else 1
+    runtime_sec = 2 if client.name in ("crypto_com_spot_feeder", "crypto_com_perp_feeder") else 1
     stats_payload = b'{"sample":"payload"}'
-    binary = client.name in ("binance_spot_sbe_feeder", "mexc_spot_feeder", "htx_spot_feeder")
+    binary = client.name in ("binance_spot_sbe_feeder", "mexc_spot_feeder", "htx_spot_feeder", "htx_perp_feeder")
     if client.name == "binance_spot_sbe_feeder":
         stats_payload = struct.pack('<HHHH', 0, 10000, 1, 0) + b'opaque'
     elif client.name == "mexc_spot_feeder":
         stats_payload = b'\x0a\x05trade\x12\x06opaque'
-    elif client.name == "htx_spot_feeder":
+    elif client.name in ("htx_spot_feeder", "htx_perp_feeder"):
         stats_payload = gzip.compress(b'{"ch":"market.btcusdt.trade.detail","data":"opaque"}')
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -88,6 +88,7 @@ def run_case(client, context, certificate, mode):
                                     if isinstance(actual, dict):
                                         actual.pop("time", None)
                                         actual.pop("nonce", None)
+                                        actual.pop("ts", None)
                                     assert actual == request, (actual, request)
                             if mode == "stats":
                                 # Fragmentation and control traffic do not create extra payload events.
@@ -172,7 +173,7 @@ def check_feeder(client, context, certificate):
     assert result.returncode == 0 and "--exit-after-sec" in result.stdout
     for mode in ("zero", "timeout", "sigint", "sigterm_default", "signal_connecting", "peer_close", "rejected", "stats"):
         run_case(client, context, certificate, mode)
-    if client.name == "crypto_com_spot_feeder":
+    if client.name in ("crypto_com_spot_feeder", "crypto_com_perp_feeder"):
         run_case(client, context, certificate, "signal_subscribing")
 
 

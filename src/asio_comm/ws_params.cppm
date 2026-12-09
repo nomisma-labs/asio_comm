@@ -74,6 +74,8 @@ export namespace nom
 
         // Overall DNS/TCP/TLS/WebSocket connection budget, and the separate deadline for each active Ping write.
         unsigned async_operation_timeout_sec{default_async_operation_timeout_sec};
+        // Offer RFC 7692 compression during the upgrade. Beast delivers decompressed messages.
+        bool permessage_deflate{false};
         [[nodiscard]] std::expected<void, std::string> validate() const;
     };
 

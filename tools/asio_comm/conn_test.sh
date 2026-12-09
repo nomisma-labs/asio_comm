@@ -15,7 +15,7 @@ Run from a configured asio_comm build directory, e.g.:
   cd build/dev
   ../../tools/asio_comm/conn_test.sh --build
 
-  --build           Build the feeders and providers group targets first.
+  --build           Build and require every registered feeder and provider.
   --feeder-sec N    Feeder time after connection (default: 2).
   --provider-sec N  Provider time after connection (default: 10).
   --delay-sec N     Pause between applications (default: 10).
@@ -101,7 +101,8 @@ cat >"$summary" <<EOF
 
 Payload bytes exclude logging and transport overhead. Feeder counts cover relayed application
 payloads, possibly including acknowledgements/heartbeats; they do not prove market-data readiness.
-Binary/compressed payloads use their received size. Provider bytes describe the completed catalog.
+HTX counts application gzip bytes. XT futures counts bytes after WebSocket decompression.
+Provider bytes describe the completed catalog.
 An empty short sample is NO_DATA, not proof of a broken connection.
 
 EOF
@@ -145,22 +146,42 @@ if $build; then
 fi
 
 [[ -d bin ]] || die 'No bin directory; use --build to build feeders and providers'
-shopt -s nullglob
+manifest=apps/conn_test_apps.txt
+inventory='configured CMake target list'
+if [[ -s $manifest ]]; then
+    mapfile -t targets < <(sort -u "$manifest")
+elif $build; then
+    die 'The build did not generate the connectivity target list'
+else
+    # Older build trees can still run the subset they built. Ignore binaries whose source app was removed.
+    inventory='current application directories'
+    source_apps=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../apps" && pwd -P)
+    shopt -s nullglob
+    available=()
+    for definition in "$source_apps"/*/*_{feeder,symbol_provider}/CMakeLists.txt; do
+        directory=${definition%/*}
+        available+=("${directory##*/}")
+    done
+    mapfile -t targets < <(printf '%s\n' "${available[@]}" | sort -u)
+fi
 apps=()
 feeder_count=0
 provider_count=0
-while IFS= read -r executable; do
-    [[ -f $executable && -x $executable ]] || continue
-    name=${executable##*/}
-    [[ $name =~ ^[a-z0-9_]+$ ]] || die "Unsupported executable name: $name"
+for name in "${targets[@]}"; do
+    [[ $name =~ ^[a-z0-9_]+_(feeder|symbol_provider)$ ]] || die "Invalid connectivity target: $name"
+    executable=bin/$name
+    if [[ ! -f $executable || ! -x $executable ]]; then
+        if $build; then die "Group build did not produce $executable"; fi
+        continue
+    fi
     apps+=("$executable")
     if [[ $name == *_feeder ]]; then ((feeder_count+=1)); else ((provider_count+=1)); fi
-done < <(printf '%s\n' bin/*_feeder bin/*_symbol_provider | sort -u)
-((${#apps[@]})) || die 'No feeder/provider executables in bin; use --build'
+done
+((${#apps[@]})) || die 'No registered feeder/provider executables in bin; use --build'
 
 printf 'Found %s feeders and %s providers; executing sequentially.\n' "$feeder_count" "$provider_count"
-printf 'Discovered **%s feeders** and **%s providers**. Only existing binaries are tested.\n\n' \
-    "$feeder_count" "$provider_count" >>"$summary"
+printf 'Running **%s feeders** and **%s providers** from the %s.\n\n' \
+    "$feeder_count" "$provider_count" "$inventory" >>"$summary"
 printf '| Application | Result | Exit | Elapsed (s) | Messages | Payload bytes | Details | Logs |\n' >>"$summary"
 printf '| --- | --- | ---: | ---: | ---: | ---: | --- | --- |\n' >>"$summary"
 

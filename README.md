@@ -47,7 +47,7 @@ through the same dependency bundle. See the [core usage guide](external/nom_core
 
 The communication clients also use Boost.Asio/Beast and OpenSSL. Install the OpenSSL development
 package and a system CA certificate bundle; the loopback integration test also uses the
-`openssl` command-line tool and Python's standard library. The HTX feeder additionally needs the
+`openssl` command-line tool and Python's standard library. The HTX feeders additionally need the
 zlib development package to handle compressed application heartbeats.
 
 | Repository | Pin |

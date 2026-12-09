@@ -5,6 +5,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import gzip
 import json
 import os
@@ -15,9 +16,10 @@ import ssl
 import subprocess
 import tempfile
 import threading
+import time
 from urllib.parse import urlsplit
 
-# Public API response shapes and paths; the production applications do not use a JSON parser.
+# Public API response shapes and paths.
 fixtures = {'binance_perp_symbol_provider': {'endpoint': 'https://fapi.binance.com/fapi/v1/exchangeInfo',
                                   'success': {'timezone': 'UTC',
                                               'symbols': [{'symbol': 'BTCUSDT',
@@ -109,6 +111,73 @@ fixtures = {'binance_perp_symbol_provider': {'endpoint': 'https://fapi.binance.c
                                    'success': [{'product_code': 'BTC_JPY', 'market_type': 'Spot'}],
                                    'error': {'error': {'message': 'Unavailable'}}}}
 
+# The second row, when present, shares the endpoint but belongs to another instrument type.
+perpetual_catalogs = {
+    "bitget": ({"code": "00000"}, ("data",), {"symbol": "BTCUSDT", "type": "perpetual"}, {"type": "delivery"}),
+    "bybit": ({"retCode": 0, "result": {"category": "linear", "nextPageCursor": ""}}, ("result", "list"),
+              {"symbol": "BTCUSDT", "contractType": "LinearPerpetual"}, {"contractType": "LinearFutures"}),
+    "coinbase": ({"jsonrpc": "2.0"}, ("result",), {"instrument_name": "BTC_USDC-PERPETUAL", "settlement_period": "perpetual"},
+                 {"settlement_period": "month"}),
+    "crypto_com": ({"code": 0, "method": "public/get-instruments"}, ("result", "data"),
+                   {"symbol": "BTCUSD-PERP", "inst_type": "PERPETUAL_SWAP"}, {"inst_type": "CCY_PAIR"}),
+    "gate": ([], (), {"name": "BTC_USDT"}, None),
+    "htx": ({"status": "ok"}, ("data",), {"contract_code": "BTC-USDT", "business_type": "swap"}, {"business_type": "futures"}),
+    "kucoin": ({"code": "200000"}, ("data",), {"symbol": "HEIUSDTM", "type": "FFWCSX", "expireDate": 1797231600000},
+               {"symbol": "XBTMZ26", "type": "FFICSX", "expireDate": 1798185600000}),
+    "lbank": ({"code": 200}, ("data", "list"), {"symbol": "BTCUSDT", "category": "linear"}, {"category": "spot"}),
+    "mexc": ({"success": True, "code": 0}, ("data",), {"symbol": "BTC_USDT", "futureType": 1}, {"futureType": 2}),
+    "okx": ({"code": "0"}, ("data",), {"instId": "BTC-USDT-SWAP", "instType": "SWAP"}, {"instType": "SPOT"}),
+    "xt": ({"returnCode": 0}, ("result", "symbols"), {"symbol": "btc_usdt", "contractType": "PERPETUAL"},
+           {"contractType": "DELIVERY"}),
+}
+
+perpetual_endpoints = {
+    "bitget": "https://api.bitget.com/api/v3/market/instruments?category=USDT-FUTURES",
+    "bybit": "https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000",
+    "coinbase": "https://drb.coinbase.com/api/v2/public/get_instruments?currency=any&kind=future&expired=false",
+    "crypto_com": "https://api.crypto.com/exchange/v1/public/get-instruments",
+    "gate": "https://api.gateio.ws/api/v4/futures/usdt/contracts",
+    "htx": "https://api.hbdm.com/linear-swap-api/v1/swap_contract_info",
+    "kucoin": "https://api-futures.kucoin.com/api/v1/contracts/active",
+    "lbank": "https://openapi.lbank.com/api/v3/market/symbols",
+    "mexc": "https://api.mexc.com/api/v1/contract/detail",
+    "okx": "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
+    "xt": "https://fapi.xt.com/future/market/v3/public/symbol/list",
+}
+
+for exchange, (envelope, path, contract, other) in perpetual_catalogs.items():
+    rows = envelope
+    for key in path:
+        rows = rows.setdefault(key, [] if key == path[-1] else {})
+    rows.append(contract)
+    fixture = {"endpoint": perpetual_endpoints[exchange], "success": envelope, "error": {"error": "unavailable"}}
+    if other:
+        mixed = copy.deepcopy(envelope)
+        rows = mixed
+        for key in path:
+            rows = rows[key]
+        rows.append(other)
+        fixture["mixed"] = mixed
+    fixtures[f"{exchange}_perp_symbol_provider"] = fixture
+
+
+def read_request(connection):
+    request = b""
+    while b"\r\n\r\n" not in request:
+        fragment = connection.recv(4096)
+        assert fragment, "Client closed before request"
+        request += fragment
+    head, body = request.split(b"\r\n\r\n", 1)
+    start, *headers = head.decode().split("\r\n")
+    fields = dict(line.lower().split(": ", 1) for line in headers)
+    length = int(fields.get("content-length", 0))
+    while len(body) < length:
+        fragment = connection.recv(length - len(body))
+        assert fragment, "Client closed before request body"
+        body += fragment
+    return start, fields, body
+
+
 def run_case(client, fixture, mode, context, certificate):
     payload = json.dumps(fixture["error" if mode == "api_error" else "success"], indent=1).encode()
     if mode == "large":
@@ -120,7 +189,15 @@ def run_case(client, fixture, mode, context, certificate):
     if mode == "partial":
         partial = dict(fixture["success"], full=0)
         payload = json.dumps(partial).encode()
-    expected_success = mode in ("success", "large")
+    if mode == "mixed":
+        payload = json.dumps(fixture["mixed"]).encode()
+    paginated = mode in ("pages", "page_error", "repeat_cursor", "combined_limit")
+    cursor = "first%3DBTCUSDT%26last%3DETHUSDT"
+    if paginated:
+        first = copy.deepcopy(fixture["mixed"])
+        first["result"]["nextPageCursor"] = cursor
+        payload = json.dumps(first).encode()
+    expected_success = mode in ("success", "large", "mixed", "pages")
     failures = []
     request_seen = threading.Event()
     address = urlsplit(fixture["endpoint"])
@@ -136,20 +213,17 @@ def run_case(client, fixture, mode, context, certificate):
                 raw, _ = listener.accept()
                 raw.settimeout(5)
                 with context.wrap_socket(raw, server_side=True) as connection:
-                    request = b""
-                    while b"\r\n\r\n" not in request:
-                        fragment = connection.recv(4096)
-                        assert fragment, "Client closed before request"
-                        request += fragment
-                    header, extra = request.split(b"\r\n\r\n", 1)
-                    lines = header.decode().split("\r\n")
-                    assert lines[0] == f"GET {target} HTTP/1.1", lines[0]
-                    fields = dict(line.lower().split(": ", 1) for line in lines[1:])
+                    start, fields, body = read_request(connection)
+                    method = "POST" if client.name == "lbank_perp_symbol_provider" else "GET"
+                    assert start == f"{method} {target} HTTP/1.1", start
                     assert fields["host"] == f"localhost:{port}"
-                    assert fields["accept"] == "application/json"
-                    assert fields["accept-encoding"] == "identity"
+                    assert fields["accept"] == "application/json" and fields["accept-encoding"] == "identity"
                     assert "authorization" not in fields
-                    assert not extra, extra
+                    if method == "POST":
+                        assert fields["content-type"] == "application/json" and json.loads(body) == {"category": "linear"}
+                        assert abs(int(fields["ex-timestamp"]) - time.time_ns()) < 10_000_000_000
+                    else:
+                        assert not body, body
                     request_seen.set()
                     if mode == "disconnect":
                         return
@@ -170,6 +244,17 @@ def run_case(client, fixture, mode, context, certificate):
                         except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
                             if mode != "limit":
                                 raise
+                    if paginated:
+                        start, _, _ = read_request(connection)
+                        assert start == f"GET {target}&cursor={cursor} HTTP/1.1", start
+                        page = copy.deepcopy(fixture["success"])
+                        page["result"]["list"][0]["symbol"] = "ETHUSDT"
+                        if mode == "repeat_cursor":
+                            page["result"]["nextPageCursor"] = cursor
+                        if mode == "page_error":
+                            page["retCode"] = 10006
+                        last = json.dumps(page).encode()
+                        connection.sendall(f"HTTP/1.1 200 OK\r\nContent-Length: {len(last)}\r\n\r\n".encode() + last)
                     try:
                         assert not connection.recv(4096), "Expected close, not another request"
                     except (ConnectionResetError, ssl.SSLError):
@@ -182,8 +267,10 @@ def run_case(client, fixture, mode, context, certificate):
         worker.start()
         env = dict(os.environ, SSL_CERT_FILE=str(certificate), SSL_CERT_DIR=str(certificate.parent / "empty"))
         command = [str(client), "--endpoint", f"https://localhost:{port}{target}"]
+        if mode == "combined_limit":
+            command += ["--max-response-size", str(len(payload) + 1)]
         if mode == "limit":
-            command += ["--max-response-size", "32"]
+            command += ["--max-response-size", "8"]
         process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
             if mode == "signal":
@@ -199,7 +286,13 @@ def run_case(client, fixture, mode, context, certificate):
         assert not failures, f"{failures}; {stderr.decode(errors='replace')}"
         assert process.returncode == (0 if expected_success else 1), stderr.decode(errors='replace')
         if expected_success:
-            assert stdout == payload + b"\n", "Catalog was changed or mixed with diagnostics"
+            if mode in ("mixed", "pages"):
+                expected = copy.deepcopy(fixture["success"])
+                if paginated:
+                    expected["result"]["list"].append({"symbol": "ETHUSDT", "contractType": "LinearPerpetual"})
+                assert json.loads(stdout) == expected, stdout
+            else:
+                assert stdout == payload + b"\n", "Catalog was changed or mixed with diagnostics"
             assert b"Received " in stderr
         else:
             assert not stdout, "Failure published catalog data"
@@ -219,6 +312,10 @@ def check_client(client, context, certificate):
         result = subprocess.run([client, *arguments], capture_output=True, timeout=5)
         assert result.returncode == 1 and not result.stdout and result.stderr, arguments
     modes = ["success", "large", "api_error", "http_error", "unexpected", "compressed", "limit", "disconnect", "signal"]
+    if "mixed" in fixture:
+        modes.append("mixed")
+    if client.name == "bybit_perp_symbol_provider":
+        modes += ["pages", "page_error", "repeat_cursor", "combined_limit"]
     if client.name == "htx_spot_symbol_provider":
         modes.append("partial")
     return [run_case(client, fixture, mode, context, certificate) for mode in modes]

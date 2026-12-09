@@ -2,5 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-Sustainable-Use-1.0
 
 add_subdirectory(okx_perp_feeder)
+add_subdirectory(okx_perp_symbol_provider)
 add_subdirectory(okx_spot_feeder)
 add_subdirectory(okx_spot_symbol_provider)

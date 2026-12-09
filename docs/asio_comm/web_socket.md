@@ -15,6 +15,10 @@ whether the session is still in its initial `init` state; otherwise it closes an
 It does not dispatch session states or depend on specific post-close states. The state machine
 and its transition rules belong to `session`.
 
+A client can offer RFC 7692 compression by setting `ws_params::permessage_deflate` before
+connecting. Beast negotiates the extension at upgrade and delivers decompressed application
+messages subject to `max_message_size`. Compression is disabled by default.
+
 ## State diagram
 
 Top-level state captions show `status_`. The `connecting` group expands its sequential operation

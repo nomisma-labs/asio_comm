@@ -73,14 +73,10 @@ if(nom_build_tests AND TARGET binance_spot_resubscribe_test)
     set_tests_properties(${PROJECT_NAME}_binance_spot_resubscribe PROPERTIES LABELS integration TIMEOUT 30)
 endif()
 
-if(nom_build_tests)
+if(nom_build_tests AND TARGET feeders)
+    get_directory_property(feeder_targets DIRECTORY "${PROJECT_SOURCE_DIR}/apps" DEFINITION feeders_targets)
     set(feeder_exit_args)
-    foreach(feeder IN ITEMS
-            binance_perp_feeder binance_spot_feeder binance_spot_sbe_feeder
-            bitflyer_spot_feeder bitget_spot_feeder bybit_spot_feeder coinbase_spot_feeder
-            crypto_com_spot_feeder deribit_perp_feeder gate_spot_feeder htx_spot_feeder
-            hyperliquid_perp_feeder hyperliquid_spot_feeder kraken_spot_feeder kucoin_spot_feeder
-            lbank_spot_feeder mexc_spot_feeder okx_perp_feeder okx_spot_feeder upbit_spot_feeder xt_spot_feeder)
+    foreach(feeder IN LISTS feeder_targets)
         if(TARGET ${feeder})
             list(APPEND feeder_exit_args --client $<TARGET_FILE:${feeder}>)
         endif()
@@ -106,15 +102,10 @@ if(nom_build_tests AND TARGET binance_spot_symbol_provider AND TARGET asio_comm_
     set_tests_properties(${PROJECT_NAME}_symbol_provider PROPERTIES LABELS integration TIMEOUT 90)
 endif()
 
-if(nom_build_tests)
+if(nom_build_tests AND TARGET providers)
+    get_directory_property(provider_targets DIRECTORY "${PROJECT_SOURCE_DIR}/apps" DEFINITION providers_targets)
     set(provider_exit_args)
-    foreach(provider IN ITEMS
-            binance_perp_symbol_provider binance_spot_symbol_provider bitflyer_spot_symbol_provider
-            bitget_spot_symbol_provider bybit_spot_symbol_provider coinbase_spot_symbol_provider
-            crypto_com_spot_symbol_provider deribit_perp_symbol_provider gate_spot_symbol_provider
-            htx_spot_symbol_provider hyperliquid_perp_symbol_provider hyperliquid_spot_symbol_provider
-            kraken_spot_symbol_provider kucoin_spot_symbol_provider lbank_spot_symbol_provider
-            mexc_spot_symbol_provider okx_spot_symbol_provider upbit_spot_symbol_provider xt_spot_symbol_provider)
+    foreach(provider IN LISTS provider_targets)
         if(TARGET ${provider})
             list(APPEND provider_exit_args --client $<TARGET_FILE:${provider}>)
         endif()
@@ -166,24 +157,38 @@ if(nom_build_tests)
     set(exchange_app_args)
     foreach(app_target IN ITEMS
         binance_spot_sbe_feeder
+        bitget_perp_feeder
         bitget_spot_feeder
+        bybit_perp_feeder
         bybit_spot_feeder
+        coinbase_perp_feeder
         coinbase_spot_feeder
         coinbase_spot_symbol_provider
+        crypto_com_perp_feeder
         crypto_com_spot_feeder
         deribit_perp_symbol_provider
+        deribit_spot_feeder
+        deribit_spot_symbol_provider
+        gate_perp_feeder
         gate_spot_feeder
+        htx_perp_feeder
         htx_spot_feeder
         hyperliquid_perp_feeder
         hyperliquid_perp_symbol_provider
         hyperliquid_spot_feeder
         hyperliquid_spot_symbol_provider
+        kraken_perp_feeder
+        kraken_perp_symbol_provider
         kraken_spot_feeder
         kraken_spot_symbol_provider
+        kucoin_perp_feeder
         kucoin_spot_feeder
+        lbank_perp_feeder
         lbank_spot_feeder
+        mexc_perp_feeder
         mexc_spot_feeder
         upbit_spot_feeder
+        xt_perp_feeder
         xt_spot_feeder
     )
         if(TARGET ${app_target})
@@ -222,18 +227,29 @@ if(nom_build_tests)
     set(https_symbol_provider_args)
     foreach(app_target IN ITEMS
         binance_perp_symbol_provider
-        upbit_spot_symbol_provider
-        okx_spot_symbol_provider
-        bybit_spot_symbol_provider
-        bitget_spot_symbol_provider
-        gate_spot_symbol_provider
-        kucoin_spot_symbol_provider
-        mexc_spot_symbol_provider
-        htx_spot_symbol_provider
-        crypto_com_spot_symbol_provider
-        lbank_spot_symbol_provider
-        xt_spot_symbol_provider
         bitflyer_spot_symbol_provider
+        bitget_perp_symbol_provider
+        bitget_spot_symbol_provider
+        bybit_perp_symbol_provider
+        bybit_spot_symbol_provider
+        coinbase_perp_symbol_provider
+        crypto_com_perp_symbol_provider
+        crypto_com_spot_symbol_provider
+        gate_perp_symbol_provider
+        gate_spot_symbol_provider
+        htx_perp_symbol_provider
+        htx_spot_symbol_provider
+        kucoin_perp_symbol_provider
+        kucoin_spot_symbol_provider
+        lbank_perp_symbol_provider
+        lbank_spot_symbol_provider
+        mexc_perp_symbol_provider
+        mexc_spot_symbol_provider
+        okx_perp_symbol_provider
+        okx_spot_symbol_provider
+        upbit_spot_symbol_provider
+        xt_perp_symbol_provider
+        xt_spot_symbol_provider
     )
         if(TARGET ${app_target})
             list(APPEND https_symbol_provider_args --client $<TARGET_FILE:${app_target}>)

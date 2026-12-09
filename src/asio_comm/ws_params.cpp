@@ -110,6 +110,8 @@ namespace nom
                << ", pong_timeout_sec=" << params.active_ping->pong_timeout_sec << '}';
         else
             os << "disabled";
+        if (params.permessage_deflate)
+            os << ", permessage_deflate=enabled";
         return os << '}';
     }
 } // namespace nom

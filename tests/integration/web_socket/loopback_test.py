@@ -43,7 +43,8 @@ def read_frame(connection):
     return first, bytes(value ^ mask[index % 4] for index, value in enumerate(payload))
 
 
-def handshake(connection, port, expected_headers=None, absent_headers=(), target="/feed%2Fone?topic=two", reject=False):
+def handshake(connection, port, expected_headers=None, absent_headers=(), target="/feed%2Fone?topic=two", reject=False,
+              compression=False):
     request = b""
     while not request.endswith(b"\r\n\r\n"):
         request += receive_exact(connection, 1)
@@ -60,12 +61,16 @@ def handshake(connection, port, expected_headers=None, absent_headers=(), target
     if reject:
         connection.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
         return
+    extension = ""
+    if compression:
+        assert "permessage-deflate" in headers["sec-websocket-extensions"]
+        extension = "Sec-WebSocket-Extensions: permessage-deflate\r\n"
     accept = base64.b64encode(
         hashlib.sha1((headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
     ).decode()
     connection.sendall(
         ("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n"
-         f"Connection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n").encode()
+         f"Connection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n{extension}\r\n").encode()
     )
 
 

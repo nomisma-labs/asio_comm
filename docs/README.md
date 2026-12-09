@@ -7,6 +7,7 @@
 - [Timer](asio_comm/timer.md): scheduling, generation-safe cancellation and callback lifetime.
 - [WebSocket Ping and heartbeats](asio_comm/web_socket_ping.md): control-Ping design, probe state
   machine and exchange heartbeat policies.
+- Find all market-data feeders and symbol providers in the [exchange coverage tables](../apps/README.md#exchange-coverage).
 - [Binance Spot feeder](../apps/binance/binance_spot_feeder/README.md): market-data subscriptions and logging.
 - [Binance Spot resubscription test](../apps/binance/binance_spot_resubscribe_test/README.md): receive-callback
   sends and additional-symbol subscriptions on one connection.
