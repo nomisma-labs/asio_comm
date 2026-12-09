@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning](https://semver.org); how to release:
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-09
+
+- Use `nom_core` v0.7.4 with the consolidated base headers.
+
 ## [0.11.1] - 2026-12-09
 
 - Use `nom_core` v0.7.3 with `base` v0.10.0.
