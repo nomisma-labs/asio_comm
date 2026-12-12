@@ -4,7 +4,7 @@
 
 The WebSocket request calls `public/get_instruments` with `currency=any`, `kind=spot`, and
 `expired=false`. The result includes routing flags on pairs whose liquidity comes from Coinbase
-Exchange. [Instruments API](https://docs.deribit.com/api-reference/market-data/public-get_instruments)
+Exchange. [Instruments API][instruments-api]
 
 ## Build and run
 
@@ -17,4 +17,7 @@ cmake --build --preset dev --target deribit_spot_symbol_provider
 The default WebSocket message limit is 64 MiB. Override it with `--max-message-size BYTES`. The
 provider reports the published catalog size on stderr and exits successfully once it writes the
 catalog.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[instruments-api]: https://docs.deribit.com/api-reference/market-data/public-get_instruments
+[apps]: ../../README.md

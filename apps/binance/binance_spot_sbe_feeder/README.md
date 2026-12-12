@@ -1,10 +1,10 @@
 # binance spot sbe feeder
 
-`binance_spot_sbe_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h](config.h).
+`binance_spot_sbe_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h][config].
 
 ## Build and run
 
-From the repository root, after installing the [build prerequisites](../../../docs/kit/build.md#toolchain):
+From the repository root, after installing the [build prerequisites][toolchain]:
 
 ```bash
 cmake --preset dev
@@ -37,16 +37,16 @@ Uses lowercase wire symbols and channels `bestBidAsk`, `trade` and `depth` (20 m
 
 The API key is sent only in `X-MBX-APIKEY`. No private key, signature or trading permission is needed.
 
-- [Official API reference 1](https://github.com/binance/binance-spot-api-docs/blob/master/sbe-market-data-streams.md)
-- [Official API reference 2](https://github.com/binance/binance-spot-api-docs/blob/master/sbe/schemas/stream_1_0.xml)
+- [Official API reference 1][api-1]
+- [Official API reference 2][api-2]
 
 ## Assembly integration
 
-The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
-Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
+The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h][app-nodes].
+Exchange nodes and assembly composition remain in [main.cpp][main].
 
-[config.h](config.h) contains defaults, argument parsing and `app_config::validate()`. Validation returns
-`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp](main.cpp),
+[config.h][config] contains defaults, argument parsing and `app_config::validate()`. Validation returns
+`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp][main],
 `asio_service` owns the I/O context, `app_terminator` owns signals and an optional exit timer,
 `binance_spot_sbe_client` owns the WebSocket and its protocol callbacks, and `market_data_logger`
 consumes responses through `nom::relay<Traits>::pass_response`. `binance_spot_sbe_assembly` combines these
@@ -71,4 +71,12 @@ wire requests, fragmented messages, heartbeat handling and shutdown. Production 
 The `asio_comm_feeder_exit` local TLS suite checks zero/positive limits, delayed connection setup,
 Ctrl+C/SIGTERM, cancellation during setup, failure exits and invalid runtime arguments.
 
-[Applications overview](../../README.md)
+[Applications overview][apps]
+
+[config]: config.h
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[api-1]: https://github.com/binance/binance-spot-api-docs/blob/master/sbe-market-data-streams.md
+[api-2]: https://github.com/binance/binance-spot-api-docs/blob/master/sbe/schemas/stream_1_0.xml
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[apps]: ../../README.md

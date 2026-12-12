@@ -1,10 +1,10 @@
 # kraken spot symbol provider
 
-`kraken_spot_symbol_provider` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h](config.h).
+`kraken_spot_symbol_provider` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h][config].
 
 ## Build and run
 
-From the repository root, after installing the [build prerequisites](../../../docs/kit/build.md#toolchain):
+From the repository root, after installing the [build prerequisites][toolchain]:
 
 ```bash
 cmake --preset dev
@@ -39,14 +39,14 @@ The `asio_comm_provider_exit` local TLS suite covers these paths for every provi
 
 Subscribes to `instrument` with `snapshot:true` and tokenized assets disabled. Writes the first reference-data snapshot, including pairs and assets, then closes. Identifiers use V2 forms such as `BTC/USD`.
 
-- [Official API reference 1](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/instrument)
+- [Official API reference 1][api-1]
 
 ## Assembly integration
 
-The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h](../../common_app_nodes.h).
+The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h][app-nodes].
 
-[config.h](config.h) contains defaults, argument parsing and `app_config::validate()`. Validation returns
-`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp](main.cpp),
+[config.h][config] contains defaults, argument parsing and `app_config::validate()`. Validation returns
+`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp][main],
 `asio_service` owns the I/O context, and `app_terminator` owns signals, the optional exit timer and the exit result.
 `kraken_spot_client` owns the WebSocket and its protocol callbacks, and `symbol_output`
 consumes responses through `nom::relay<Traits>::pass_response`. `kraken_spot_assembly` combines these
@@ -63,4 +63,11 @@ Success exits 0; errors, missing catalogs and output failures exit 1.
 The `asio_comm_exchange_apps` integration suite in the `complete` preset uses local TLS peers to check
 wire requests, fragmented messages, heartbeat handling and shutdown. Production catalog retrieval was also verified on 2026-11-02.
 
-[Applications overview](../../README.md)
+[Applications overview][apps]
+
+[config]: config.h
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[api-1]: https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/instrument
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[apps]: ../../README.md

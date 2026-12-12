@@ -5,7 +5,7 @@
 The active futures contracts endpoint includes dated and perpetual instruments. The provider selects
 the perpetual contract type `FFWCSX`. This includes open perpetuals with a scheduled delisting date.
 Symbols and multipliers stay in KuCoin’s native format.
-[Instruments API](https://www.kucoin.com/docs-new/rest/futures-trading/market-data/get-all-symbols)
+[Instruments API][instruments-api]
 
 ## Build and run
 
@@ -17,4 +17,7 @@ cmake --build --preset dev --target kucoin_perp_symbol_provider
 
 The default response body limit is 16 MiB. Override it with `--max-response-size BYTES`. The provider
 reports the published catalog size on stderr and exits successfully once it writes the catalog.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[instruments-api]: https://www.kucoin.com/docs-new/rest/futures-trading/market-data/get-all-symbols
+[apps]: ../../README.md

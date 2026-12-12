@@ -1,10 +1,10 @@
 # mexc spot feeder
 
-`mexc_spot_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h](config.h).
+`mexc_spot_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h][config].
 
 ## Build and run
 
-From the repository root, after installing the [build prerequisites](../../../docs/kit/build.md#toolchain):
+From the repository root, after installing the [build prerequisites][toolchain]:
 
 ```bash
 cmake --preset dev
@@ -34,16 +34,16 @@ flushes logs. It does not wait for a WebSocket closing handshake. There is no au
 
 Uses uppercase `BTCUSDT` and the Protobuf `aggre.bookTicker`, `aggre.deals` and `aggre.depth` channels at 100 ms. One JSON `SUBSCRIPTION` selects at most 30 streams. Only the wrapper channel and binary byte count are logged; the market-data body is opaque. JSON acknowledgements are labeled `JSON:control`; API errors retain their textual diagnostics.
 
-- [Official API reference 1](https://mexcdevelop.github.io/apidocs/spot_v3_en/#websocket-market-streams)
-- [Official API reference 2](https://github.com/mexcdevelop/websocket-proto/blob/main/PushDataV3ApiWrapper.proto)
+- [Official API reference 1][api-1]
+- [Official API reference 2][api-2]
 
 ## Assembly integration
 
-The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
-Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
+The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h][app-nodes].
+Exchange nodes and assembly composition remain in [main.cpp][main].
 
-[config.h](config.h) contains defaults, argument parsing and `app_config::validate()`. Validation returns
-`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp](main.cpp),
+[config.h][config] contains defaults, argument parsing and `app_config::validate()`. Validation returns
+`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp][main],
 `asio_service` owns the I/O context, `app_terminator` owns signals and an optional exit timer,
 `mexc_spot_client` owns the WebSocket and its protocol callbacks, and `market_data_logger`
 consumes responses through `nom::relay<Traits>::pass_response`. `mexc_spot_assembly` combines these
@@ -68,4 +68,12 @@ wire requests, fragmented messages, heartbeat handling and shutdown. A short pub
 The `asio_comm_feeder_exit` local TLS suite checks zero/positive limits, delayed connection setup,
 Ctrl+C/SIGTERM, cancellation during setup, failure exits and invalid runtime arguments.
 
-[Applications overview](../../README.md)
+[Applications overview][apps]
+
+[config]: config.h
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[api-1]: https://mexcdevelop.github.io/apidocs/spot_v3_en/#websocket-market-streams
+[api-2]: https://github.com/mexcdevelop/websocket-proto/blob/main/PushDataV3ApiWrapper.proto
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[apps]: ../../README.md

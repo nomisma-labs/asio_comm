@@ -1,10 +1,10 @@
 # deribit perp symbol provider
 
-`deribit_perp_symbol_provider` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h](config.h).
+`deribit_perp_symbol_provider` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h][config].
 
 ## Build and run
 
-From the repository root, after installing the [build prerequisites](../../../docs/kit/build.md#toolchain):
+From the repository root, after installing the [build prerequisites][toolchain]:
 
 ```bash
 cmake --preset dev
@@ -39,14 +39,14 @@ The `asio_comm_provider_exit` local TLS suite covers these paths for every provi
 
 Requests `public/get_instruments` with `currency:any`, `kind:future`, `expired:false`. The result covers settlement currencies and includes both perpetual and dated futures; consumers select perpetuals using the returned metadata. The complete result is preserved.
 
-- [Official API reference 1](https://docs.deribit.com/api-reference/market-data/public-get_instruments)
+- [Official API reference 1][api-1]
 
 ## Assembly integration
 
-The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h](../../common_app_nodes.h).
+The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h][app-nodes].
 
-[config.h](config.h) contains defaults, argument parsing and `app_config::validate()`. Validation returns
-`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp](main.cpp),
+[config.h][config] contains defaults, argument parsing and `app_config::validate()`. Validation returns
+`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp][main],
 `asio_service` owns the I/O context, and `app_terminator` owns signals, the optional exit timer and the exit result.
 `deribit_perp_client` owns the WebSocket and its protocol callbacks, and `symbol_output`
 consumes responses through `nom::relay<Traits>::pass_response`. `deribit_perp_assembly` combines these
@@ -63,4 +63,11 @@ Success exits 0; errors, missing catalogs and output failures exit 1.
 The `asio_comm_exchange_apps` integration suite in the `complete` preset uses local TLS peers to check
 wire requests, fragmented messages, heartbeat handling and shutdown. Production catalog retrieval was also verified on 2026-11-02.
 
-[Applications overview](../../README.md)
+[Applications overview][apps]
+
+[config]: config.h
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[api-1]: https://docs.deribit.com/api-reference/market-data/public-get_instruments
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[apps]: ../../README.md

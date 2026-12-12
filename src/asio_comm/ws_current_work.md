@@ -1,13 +1,13 @@
 **WebSocket work status — updated 2026-11-05**
 
 The broader execution, timer-wrapper, alternate-backend, and simulation design is proposed in
-[current_work.md](current_work.md). This document tracks WebSocket-specific cleanup and fixes.
-The current [HTTPS and Timer scope is complete](current_work.md#https-timer-completion);
+[current_work.md][current-work]. This document tracks WebSocket-specific cleanup and fixes.
+The current [HTTPS and Timer scope is complete][https-timer-completion];
 its deferred follow-ups do not reopen the completed WebSocket timer migration.
 
-This report reviews the [interface](web_socket.cppm), [parameters](ws_params.cppm),
-[implementation](web_socket.cpp), and their TODOs,
-the [component contract](../../docs/asio_comm/web_socket.md), and the existing unit and integration
+This report reviews the [interface][web-socket-module], [parameters][ws-params-module],
+[implementation][web-socket-source], and their TODOs,
+the [component contract][websocket], and the existing unit and integration
 test sources. It also revisits the issue review in the conversation; no separate issue-report
 file was found in the repository. Findings below come from source inspection and dependency
 documentation. Completed stages below include their build, test, and fault-reproduction evidence.
@@ -17,26 +17,26 @@ Active/passive Pings are **DEV-DONE/LIVE-TEST-PENDING**. `WS-IDLE` is **RETIRED*
 WebSocket: application heartbeats are ordinary data, so subscribers own useful-data freshness.
 
 **Current implementation/example phase is closed.** The
-[2026-11-05 live connectivity report](../../apps/conn_test_summary.md) records 37 PASS,
+[2026-11-05 live connectivity report][connectivity-summary] records 37 PASS,
 1 NO_DATA (Crypto.com's one-second sample) and 1 SKIP (Binance SBE without credentials)
 across 20 feeders and 19 providers. This is short public-endpoint/payload validation; it does
 not close the longer Ping, connection-loss or closing-timeout checks in WS-06. Those checks,
 WS-08 and WS-09 remain explicit follow-ups.
 
 The final fresh `complete` build passed all **20 tests** on 2026-11-05; see the
-[phase validation record](current_work.md#phase-validation). This local result leaves the
+[phase validation record][phase-validation]. This local result leaves the
 live/network-fault validation boundaries above unchanged.
 
 | Stage ID | Batch | Complexity | Status |
 | --- | --- | --- | --- |
-| [WS-01](#ws-01) | Mechanical source cleanup and public-export audit | Small | COMPLETE |
-| [WS-02](#ws-02) | State names, lifetime, and terminal cleanup | Medium–high | COMPLETE |
-| [WS-03](#ws-03) | Send re-entry investigation | Medium | CLOSED — UNCONFIRMED; reopen only with a reproduction |
-| [WS-04](#ws-04) | Parameter validation and update rules | Medium | COMPLETE |
-| [WS-05](#ws-05) | Large messages and payload limits | Medium | COMPLETE |
-| [WS-06](#ws-06) | Heartbeats, deadlines, and connection-loss detection | Medium–high | Pings and connection deadline DEV-DONE/LIVE-TEST-PENDING; close-timeout coverage remains |
-| [WS-08](#ws-08) | Exception guarantees | Medium–high | OPEN — connected-phase audit and failure tests |
-| [WS-09](#ws-09) | Optional ownership and dependency changes | Variable | OPEN — transport decisions; shared wrappers are separate work |
+| [WS-01][ws-01] | Mechanical source cleanup and public-export audit | Small | COMPLETE |
+| [WS-02][ws-02] | State names, lifetime, and terminal cleanup | Medium–high | COMPLETE |
+| [WS-03][ws-03] | Send re-entry investigation | Medium | CLOSED — UNCONFIRMED; reopen only with a reproduction |
+| [WS-04][ws-04] | Parameter validation and update rules | Medium | COMPLETE |
+| [WS-05][ws-05] | Large messages and payload limits | Medium | COMPLETE |
+| [WS-06][ws-06] | Heartbeats, deadlines, and connection-loss detection | Medium–high | Pings and connection deadline DEV-DONE/LIVE-TEST-PENDING; close-timeout coverage remains |
+| [WS-08][ws-08] | Exception guarantees | Medium–high | OPEN — connected-phase audit and failure tests |
+| [WS-09][ws-09] | Optional ownership and dependency changes | Variable | OPEN — transport decisions; shared wrappers are separate work |
 
 **Status meanings:** `COMPLETE` closes the agreed work. `DEV-DONE/LIVE-TEST-PENDING` means
 implemented behavior is ready for live exchange or controlled network-fault validation; it
@@ -74,7 +74,7 @@ names/types, and normalized TODO formatting while retaining useful lifetime/stat
 
 Applications and test harnesses own their direct Boost includes and target dependencies;
 WebSocket no longer re-exports Asio utilities. The constructor still exposes a Boost executor;
-neutral wrappers are proposed in [current_work.md](current_work.md).
+neutral wrappers are proposed in [current_work.md][current-work].
 
 Separating the public module interface from the Asio/Beast/TLS backend fixed GCC 16 duplicate
 symbols with direct Boost consumers. Executor/TLS ownership is hidden in `io_state`;
@@ -89,14 +89,14 @@ including direct Boost consumers, local TLS, feeders, and source/installed-packa
 
 **Source TODOs covered:**
 
-- [`WS-EAGER-SESSION`](web_socket.cpp) — Always create a session so web_socket::send (and others) need not check for a valid session_ pointer.
-- [`WS-TLS-OWNERSHIP`](web_socket.cpp) — Review why the TLS context is at the web_socket level (could it move to session?).
-- [`WS-MOVE-COPY`](web_socket.cpp) — Consider enabling move/copy construction and assignment for web_socket (why are they disabled?).
-- [`WS-SETUP-STORAGE`](web_socket.cpp) — Dispose of state required only for connection setup after the connection is established (e.g. resolver).
-- [`WS-INIT`](web_socket.cppm) — Introduce init (a session should start in init, not in disconnected).
-- [`WS-FAILURE-NAME`](web_socket.cppm) — Rename failed to conn_failed.
-- [`WS-TERMINAL-FAILURE`](web_socket.cppm) — Make conn_failed terminal, on the same level as disconnected.
-- [`WS-DETACH`](web_socket.cppm) — Any terminal state (disconnected, conn_failed) should also be detached from the parent. **Retired:** retain the parent link in every state; status suppresses late completions.
+- [`WS-EAGER-SESSION`][web-socket-source] — Always create a session so web_socket::send (and others) need not check for a valid session_ pointer.
+- [`WS-TLS-OWNERSHIP`][web-socket-source] — Review why the TLS context is at the web_socket level (could it move to session?).
+- [`WS-MOVE-COPY`][web-socket-source] — Consider enabling move/copy construction and assignment for web_socket (why are they disabled?).
+- [`WS-SETUP-STORAGE`][web-socket-source] — Dispose of state required only for connection setup after the connection is established (e.g. resolver).
+- [`WS-INIT`][web-socket-module] — Introduce init (a session should start in init, not in disconnected).
+- [`WS-FAILURE-NAME`][web-socket-module] — Rename failed to conn_failed.
+- [`WS-TERMINAL-FAILURE`][web-socket-module] — Make conn_failed terminal, on the same level as disconnected.
+- [`WS-DETACH`][web-socket-module] — Any terminal state (disconnected, conn_failed) should also be detached from the parent. **Retired:** retain the parent link in every state; status suppresses late completions.
 
 **Complete — 2026-11-01.** All listed TODOs are implemented or resolved; `WS-DETACH` is retired.
 
@@ -115,10 +115,10 @@ unit, TLS loopback, and feeder suites passed. Coverage includes terminal-state b
 queued completions, moves, callback lifetime/reconnect, setup failures, and allocation guards.
 Bootstrap's Git setup was blocked by read-only metadata; validation used CMake presets directly.
 
-**Remaining:** [WS-06](#ws-06) for live validation and remaining operation-timeout coverage.
+**Remaining:** [WS-06][ws-06] for live validation and remaining operation-timeout coverage.
 WS-03 is closed as unconfirmed; WS-04 and WS-05 are complete below.
-Broader exception guarantees remain in [WS-08](#ws-08). Detailed behavior is in the
-[component contract](../../docs/asio_comm/web_socket.md).
+Broader exception guarantees remain in [WS-08][ws-08]. Detailed behavior is in the
+[component contract][websocket].
 
 <a id="ws-03"></a>
 
@@ -126,14 +126,14 @@ Broader exception guarantees remain in [WS-08](#ws-08). Detailed behavior is in 
 
 **Source TODOs covered:**
 
-- [`WS-SEND-REENTRY`](web_socket.cpp) — Try sending from inside the ws_data receiver handler to reproduce re-entry into send.
+- [`WS-SEND-REENTRY`][web-socket-source] — Try sending from inside the ws_data receiver handler to reproduce re-entry into send.
 
 **Closed — unconfirmed, 2026-11-01.** No WebSocket send failure was reproduced. The code retains
 `UNCONFIRMED TODO[WS-SEND-REENTRY]`; this closes the investigation without claiming that every
 possible operation overlap is safe. HTTP-side observations do not establish a WebSocket defect.
 
 **Evidence:** the standalone
-[Binance Spot resubscription test](../../apps/binance/binance_spot_resubscribe_test/README.md) adds
+[Binance Spot resubscription test][binance-spot-resubscribe-test] adds
 ETHUSDT from the Nth BTCUSDT market-data callback on one connection. The local TLS peer verifies
 exact timing at N=1/3/100, exclusion of acknowledgements from the count, ID 2 acknowledgement,
 and continued data for both symbols. Fragmented input, interleaved pings, and a ping buffered
@@ -163,7 +163,7 @@ These proposals are deferred and do not block the next stage.
 
 **Source TODOs covered:**
 
-- [`WS-PARAMS`](ws_params.cppm) — Review parameter contracts and validation.
+- [`WS-PARAMS`][ws-params-module] — Review parameter contracts and validation.
 
 **Complete — 2026-11-01.** Mutable `params()` is replaced by `update_params(const ws_params&)`
 and a read-only getter. `ws_params::validate() const` returns `std::expected<void, std::string>`
@@ -179,7 +179,7 @@ Validation requires positive configured durations and positive socket buffers re
 as `int`. WS-06 provides independent optional active/passive Ping policies; absent policies
 are disabled. HTTP names/values and `agent_name` are checked for syntax and supported lengths;
 case-insensitive duplicates and managed handshake/framing overrides are rejected. Explicit
-`User-Agent` overrides remain supported. See the [component contract](../../docs/asio_comm/web_socket.md)
+`User-Agent` overrides remain supported. See the [component contract][websocket]
 for exact rules and reserved fields.
 
 Applications, package consumers, and fixtures configure each attempt before connecting.
@@ -198,7 +198,7 @@ pass. Bootstrap's Git setup remains blocked by read-only metadata; direct CMake 
 
 **Source TODOs covered:**
 
-- [`WS-LARGE-MESSAGES`](ws_params.cppm) — Test sending and receiving really big messages (e.g. a huge Coinbase initial snapshot); distinguish socket buffers from message limits.
+- [`WS-LARGE-MESSAGES`][ws-params-module] — Test sending and receiving really big messages (e.g. a huge Coinbase initial snapshot); distinguish socket buffers from message limits.
 
 **Complete — 2026-11-01.** Large-message handling, configurable limits, and disconnect diagnostics
 are implemented and validated. `WS-LARGE-MESSAGES` is covered by this completed stage.
@@ -214,17 +214,17 @@ The actual ceiling is Beast's default **16 MiB incoming-message limit**, indepen
 64 KiB socket receive buffer. A local TLS peer confirmed that the unchanged client sends close
 code **1009** when a frame advertises more than 16 MiB. The reproduced public disconnect reason was
 `application data after close notify (SSL routines)`: TLS shutdown masks the size diagnostic.
-See [Beast's size contract](https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__websocket__stream/read_message_max/overload1.html).
+See [Beast's size contract][beast-size-contract].
 
 **Implemented:** `ws_params::max_message_size` is a positive unsigned incoming-message byte limit,
 defaulting to 16 MiB and applied before upgrade on every attempt. Zero is rejected; the
 socket-buffer settings remain independent. The
-[Spot symbol provider](../../apps/binance/binance_spot_symbol_provider/README.md) requests Spot
+[Spot symbol provider][binance-spot-provider] requests Spot
 metadata, selects a bounded 64 MiB limit, checks for API errors with basic string searches,
 and relays its original response before closing. It sets `showPermissionSets:false` to suppress
 unneeded permission-set contents while retaining trading filters and other symbol metadata.
 
-The [local TLS suite](../../tests/integration/web_socket/symbol_provider_test.py) checks
+The [local TLS suite][symbol-provider-test] checks
 byte-exact roundtrips at 65,535/65,536/65,537 bytes and above 2 MiB, a snapshot above 17 MiB,
 fragmented responses with interleaved pings, and messages just below/at/above a small configured
 limit. It reassembles outgoing continuation frames rather than assuming a single frame per
@@ -258,14 +258,14 @@ responsibility; WebSocket delivers complete messages without classifying their a
 
 **Source TODOs covered:**
 
-- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-PING`](ws_params.cppm) — Enforce passive Ping and active Pong deadlines.
+- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-PING`][ws-params-module] — Enforce passive Ping and active Pong deadlines.
 - **RETIRED — subscriber responsibility:** `WS-IDLE` — Review the receive watchdog timer and test it properly (perhaps with a local WebSocket server).
-- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-PEER-CLOSE`](web_socket.cppm) — Reproduce normal server disconnection (e.g. Binance resets the MD connection once per day).
-- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-CABLE-LOSS`](web_socket.cppm) — Reproduce hard disconnection (unplug the network cable).
-- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-INTERFACE-LOSS`](web_socket.cppm) — Reproduce Docker-based interface disconnection (silent loss requires a control-Ping policy or subscriber data-freshness timeout).
-- **PARTIAL:** [`WS-OP-TIMEOUT`](ws_params.cppm) — Review async operation timeouts; reproduce a case when a timeout is triggered.
-- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-CONNECT-DEADLINE`](web_socket.cpp) — Make the connection procedure time-bound (we can use default_async_operation_timeout_sec for it).
-- **COMPLETE:** [`WS-TIMER-GENERATION`](web_socket.cpp) — Replace active/passive Ping stale callback checks with generation-based timers.
+- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-PEER-CLOSE`][web-socket-module] — Reproduce normal server disconnection (e.g. Binance resets the MD connection once per day).
+- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-CABLE-LOSS`][web-socket-module] — Reproduce hard disconnection (unplug the network cable).
+- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-INTERFACE-LOSS`][web-socket-module] — Reproduce Docker-based interface disconnection (silent loss requires a control-Ping policy or subscriber data-freshness timeout).
+- **PARTIAL:** [`WS-OP-TIMEOUT`][ws-params-module] — Review async operation timeouts; reproduce a case when a timeout is triggered.
+- **DEV-DONE/LIVE-TEST-PENDING:** [`WS-CONNECT-DEADLINE`][web-socket-source] — Make the connection procedure time-bound (we can use default_async_operation_timeout_sec for it).
+- **COMPLETE:** [`WS-TIMER-GENERATION`][web-socket-source] — Replace active/passive Ping stale callback checks with generation-based timers.
 
 For cable/interface loss, development status refers to the existing receive, timeout, and
 terminal-cleanup paths. The physical/Docker fault reproductions have **not** been completed;
@@ -324,7 +324,7 @@ bound test execution; example applications need no connection-deadline workaroun
 
 **COMPLETE — WebSocket adoption of the shared timer (2026-11-04)**
 
-Active/passive Ping waits use [`nom::timer`](../../docs/asio_comm/timer.md). Canceled or
+Active/passive Ping waits use [`nom::timer`][timer]. Canceled or
 superseded completions never enter the session; the `now() < expiry()` guards and timer-error
 branches are removed. Timer callbacks retain only weak session references. Protocol deadlines
 and Ping state transitions are unchanged; unexpected timer errors use the shared fatal policy.
@@ -335,8 +335,8 @@ interval, plus destruction with active/passive waits outstanding. The timer unit
 checks suppression of an already queued successful expiry after a replacement deadline.
 
 Control-Ping design, exchange policies and the active-Ping diagram/tables are documented in
-[WebSocket Ping and heartbeats](../../docs/asio_comm/web_socket_ping.md);
-the public behavior is documented in the [component contract](../../docs/asio_comm/web_socket.md).
+[WebSocket Ping and heartbeats][websocket-ping];
+the public behavior is documented in the [component contract][websocket].
 
 <a id="ws-08"></a>
 
@@ -344,11 +344,11 @@ the public behavior is documented in the [component contract](../../docs/asio_co
 
 **Source TODOs covered:**
 
-- [`WS-EXCEPTIONS`](web_socket.cppm) — Consider making the interface noexcept for everything except the constructor.
+- [`WS-EXCEPTIONS`][web-socket-module] — Consider making the interface noexcept for everything except the constructor.
 
 **OPEN:** complete the connected-phase audit and fault tests under the agreed policy below.
 The corresponding HTTPS audit is deferred beyond its
-[completed current scope](current_work.md#https-timer-completion).
+[completed current scope][https-timer-completion].
 
 Relevant code: connection-stage catch blocks, connected-phase operation initiation,
 `update_delegate()`, `connect()`, `send()`, and the broad `noexcept` TODO.
@@ -378,7 +378,7 @@ cardinality for handled operation failures, and fatal propagation for escaping e
 
 **Source TODOs covered:**
 
-- [`WS-TRANSPORT-OPTIONS`](web_socket.cpp) — Test various connection options (different TLS levels, no SSL?).
+- [`WS-TRANSPORT-OPTIONS`][web-socket-source] — Test various connection options (different TLS levels, no SSL?).
 
 **OPEN / optional:** select the supported transport policy and validate it.
 
@@ -387,7 +387,7 @@ merely because an alternative exists.
 
 | TODO / question | Options and recommendation |
 | --- | --- |
-| Hide Boost behind Nomisma wrappers | Alternate communication backends and simulation now provide a concrete use case. Follow the engine/executor/timer and event-source proposal in [current_work.md](current_work.md). Direct Boost dependencies currently belong to application/test consumers; migrate those consumers to neutral contracts when the wrappers exist. Preserve module and installed-package coverage. |
+| Hide Boost behind Nomisma wrappers | Alternate communication backends and simulation now provide a concrete use case. Follow the engine/executor/timer and event-source proposal in [current_work.md][current-work]. Direct Boost dependencies currently belong to application/test consumers; migrate those consumers to neutral contracts when the wrappers exist. Preserve module and installed-package coverage. |
 | Different TLS levels / no TLS | Test the intended supported TLS versions against the local server, retaining certificate and hostname verification. Treat plain `ws://` as a separate transport feature requiring a real consumer; it is not achieved by simply accepting another URL scheme. |
 
 Received text/binary type and structured peer close code/reason are additional API decisions
@@ -412,29 +412,52 @@ Markdown/link and diff review.
 
 | Source TODO ID | Complete source TODO | Owner stage |
 | --- | --- | --- |
-| [`WS-PARAMS`](ws_params.cppm) | Review parameter contracts and validation. | [WS-04](#ws-04) |
-| [`WS-PING`](ws_params.cppm) | Enforce passive Ping and active Pong deadlines. | [WS-06](#ws-06); DEV-DONE/LIVE-TEST-PENDING. |
-| [`WS-TIMER-GENERATION`](web_socket.cpp) | Replace active/passive Ping stale callback checks with generation-based timers. | [WS-06](#ws-06); COMPLETE. |
-| `WS-IDLE` | Review the receive watchdog timer and test it properly (perhaps with a local WebSocket server). | RETIRED from [WS-06](#ws-06); subscriber-owned freshness policy. |
-| [`WS-OP-TIMEOUT`](ws_params.cppm) | Review async operation timeouts; reproduce a case when a timeout is triggered. | [WS-06](#ws-06); PARTIAL. |
-| [`WS-LARGE-MESSAGES`](ws_params.cppm) | Test sending and receiving really big messages (e.g. a huge Coinbase initial snapshot); distinguish socket buffers from message limits. | [WS-05](#ws-05) |
-| [`WS-INIT`](web_socket.cppm) | Introduce init (a session should start in init, not in disconnected). | [WS-02](#ws-02) |
-| [`WS-FAILURE-NAME`](web_socket.cppm) | Rename failed to conn_failed. | [WS-02](#ws-02) |
-| [`WS-TERMINAL-FAILURE`](web_socket.cppm) | Make conn_failed terminal, on the same level as disconnected. | [WS-02](#ws-02) |
-| [`WS-DETACH`](web_socket.cppm) | Any terminal state (disconnected, conn_failed) should also be detached from the parent. | [WS-02](#ws-02); retired — retain the parent link and use terminal status. |
-| [`WS-CABLE-LOSS`](web_socket.cppm) | Reproduce hard disconnection (unplug the network cable). | [WS-06](#ws-06); DEV-DONE/LIVE-TEST-PENDING; fault reproduction outstanding. |
-| [`WS-INTERFACE-LOSS`](web_socket.cppm) | Reproduce Docker-based interface disconnection (silent loss requires a control-Ping policy or subscriber data-freshness timeout). | [WS-06](#ws-06); DEV-DONE/LIVE-TEST-PENDING; fault reproduction outstanding. |
-| [`WS-PEER-CLOSE`](web_socket.cppm) | Reproduce normal server disconnection (e.g. Binance resets the MD connection once per day). | [WS-06](#ws-06); DEV-DONE/LIVE-TEST-PENDING. |
-| [`WS-SEND-REENTRY`](web_socket.cpp) | Try sending from inside the ws_data receiver handler to reproduce re-entry into send. | [WS-03](#ws-03); closed — unconfirmed. |
-| [`WS-EXCEPTIONS`](web_socket.cppm) | Consider making the interface noexcept for everything except the constructor. | [WS-08](#ws-08); OPEN. |
-| [`WS-CONNECT-DEADLINE`](web_socket.cpp) | Make the connection procedure time-bound (we can use default_async_operation_timeout_sec for it). | [WS-06](#ws-06); DEV-DONE/LIVE-TEST-PENDING. |
-| [`WS-SETUP-STORAGE`](web_socket.cpp) | Dispose of state required only for connection setup after the connection is established (e.g. resolver). | [WS-02](#ws-02) |
-| [`WS-TRANSPORT-OPTIONS`](web_socket.cpp) | Test various connection options (different TLS levels, no SSL?). | [WS-09](#ws-09); OPEN / optional. |
-| [`WS-EAGER-SESSION`](web_socket.cpp) | Always create a session so web_socket::send (and others) need not check for a valid session_ pointer. | [WS-02](#ws-02) |
-| [`WS-MOVE-COPY`](web_socket.cpp) | Consider enabling move/copy construction and assignment for web_socket (why are they disabled?). | [WS-02](#ws-02) |
-| [`WS-TLS-OWNERSHIP`](web_socket.cpp) | Review why the TLS context is at the web_socket level (could it move to session?). | [WS-02](#ws-02) |
+| [`WS-PARAMS`][ws-params-module] | Review parameter contracts and validation. | [WS-04][ws-04] |
+| [`WS-PING`][ws-params-module] | Enforce passive Ping and active Pong deadlines. | [WS-06][ws-06]; DEV-DONE/LIVE-TEST-PENDING. |
+| [`WS-TIMER-GENERATION`][web-socket-source] | Replace active/passive Ping stale callback checks with generation-based timers. | [WS-06][ws-06]; COMPLETE. |
+| `WS-IDLE` | Review the receive watchdog timer and test it properly (perhaps with a local WebSocket server). | RETIRED from [WS-06][ws-06]; subscriber-owned freshness policy. |
+| [`WS-OP-TIMEOUT`][ws-params-module] | Review async operation timeouts; reproduce a case when a timeout is triggered. | [WS-06][ws-06]; PARTIAL. |
+| [`WS-LARGE-MESSAGES`][ws-params-module] | Test sending and receiving really big messages (e.g. a huge Coinbase initial snapshot); distinguish socket buffers from message limits. | [WS-05][ws-05] |
+| [`WS-INIT`][web-socket-module] | Introduce init (a session should start in init, not in disconnected). | [WS-02][ws-02] |
+| [`WS-FAILURE-NAME`][web-socket-module] | Rename failed to conn_failed. | [WS-02][ws-02] |
+| [`WS-TERMINAL-FAILURE`][web-socket-module] | Make conn_failed terminal, on the same level as disconnected. | [WS-02][ws-02] |
+| [`WS-DETACH`][web-socket-module] | Any terminal state (disconnected, conn_failed) should also be detached from the parent. | [WS-02][ws-02]; retired — retain the parent link and use terminal status. |
+| [`WS-CABLE-LOSS`][web-socket-module] | Reproduce hard disconnection (unplug the network cable). | [WS-06][ws-06]; DEV-DONE/LIVE-TEST-PENDING; fault reproduction outstanding. |
+| [`WS-INTERFACE-LOSS`][web-socket-module] | Reproduce Docker-based interface disconnection (silent loss requires a control-Ping policy or subscriber data-freshness timeout). | [WS-06][ws-06]; DEV-DONE/LIVE-TEST-PENDING; fault reproduction outstanding. |
+| [`WS-PEER-CLOSE`][web-socket-module] | Reproduce normal server disconnection (e.g. Binance resets the MD connection once per day). | [WS-06][ws-06]; DEV-DONE/LIVE-TEST-PENDING. |
+| [`WS-SEND-REENTRY`][web-socket-source] | Try sending from inside the ws_data receiver handler to reproduce re-entry into send. | [WS-03][ws-03]; closed — unconfirmed. |
+| [`WS-EXCEPTIONS`][web-socket-module] | Consider making the interface noexcept for everything except the constructor. | [WS-08][ws-08]; OPEN. |
+| [`WS-CONNECT-DEADLINE`][web-socket-source] | Make the connection procedure time-bound (we can use default_async_operation_timeout_sec for it). | [WS-06][ws-06]; DEV-DONE/LIVE-TEST-PENDING. |
+| [`WS-SETUP-STORAGE`][web-socket-source] | Dispose of state required only for connection setup after the connection is established (e.g. resolver). | [WS-02][ws-02] |
+| [`WS-TRANSPORT-OPTIONS`][web-socket-source] | Test various connection options (different TLS levels, no SSL?). | [WS-09][ws-09]; OPEN / optional. |
+| [`WS-EAGER-SESSION`][web-socket-source] | Always create a session so web_socket::send (and others) need not check for a valid session_ pointer. | [WS-02][ws-02] |
+| [`WS-MOVE-COPY`][web-socket-source] | Consider enabling move/copy construction and assignment for web_socket (why are they disabled?). | [WS-02][ws-02] |
+| [`WS-TLS-OWNERSHIP`][web-socket-source] | Review why the TLS context is at the web_socket level (could it move to session?). | [WS-02][ws-02] |
 
 **Future work:** choose remaining close-timeout coverage (WS-06), the exception audit (WS-08),
 or transport-option decisions (WS-09). Run live Ping/connection-loss validation alongside
 those tasks. Application-level heartbeats remain exchange-adapter work. Keep the completed control-Ping scope closed
 unless validation exposes a concrete defect or a new requirement is agreed.
+
+[current-work]: current_work.md
+[https-timer-completion]: current_work.md#https-timer-completion
+[web-socket-module]: web_socket.cppm
+[ws-params-module]: ws_params.cppm
+[web-socket-source]: web_socket.cpp
+[websocket]: ../../docs/asio_comm/web_socket.md
+[connectivity-summary]: ../../apps/conn_test_summary.md
+[phase-validation]: current_work.md#phase-validation
+[ws-01]: #ws-01
+[ws-02]: #ws-02
+[ws-03]: #ws-03
+[ws-04]: #ws-04
+[ws-05]: #ws-05
+[ws-06]: #ws-06
+[ws-08]: #ws-08
+[ws-09]: #ws-09
+[binance-spot-resubscribe-test]: ../../apps/binance/binance_spot_resubscribe_test/README.md
+[beast-size-contract]: https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__websocket__stream/read_message_max/overload1.html
+[binance-spot-provider]: ../../apps/binance/binance_spot_symbol_provider/README.md
+[symbol-provider-test]: ../../tests/integration/web_socket/symbol_provider_test.py
+[timer]: ../../docs/asio_comm/timer.md
+[websocket-ping]: ../../docs/asio_comm/web_socket_ping.md

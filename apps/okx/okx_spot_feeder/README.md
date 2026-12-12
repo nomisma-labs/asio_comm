@@ -5,7 +5,7 @@ Defaults are `BTC-USDT` with `ticker`, `trade`, and `depth`.
 
 ## Build and run
 
-Follow the [build prerequisites](../../../docs/kit/build.md#toolchain), then run from the repository root:
+Follow the [build prerequisites][toolchain], then run from the repository root:
 
 ```bash
 cmake --preset dev
@@ -30,7 +30,7 @@ flushes logs. It does not wait for a WebSocket closing handshake. There is no au
 
 ## Configuration and subscriptions
 
-Settings, including `nom::log_config`, live in [config.h](config.h). `--symbols` and `--channels`
+Settings, including `nom::log_config`, live in [config.h][config]. `--symbols` and `--channels`
 accept comma-separated lists. Symbols are normalized to uppercase; channel names are case-sensitive.
 `--endpoint` overrides `wss://ws.okx.com/ws/v5/public`, including for local TLS tests.
 No configuration file or credentials are needed.
@@ -47,19 +47,19 @@ The endpoint uses port 443.
 
 An application timer sends text `ping` every 20 seconds. Text `pong` replies are logged;
 they do not establish market-data freshness. The ping timer is canceled when the feed ends.
-See the [OKX API guide](https://www.okx.com/docs-v5/en/#overview-websocket).
+See the [OKX API guide][okx-api-guide].
 
 Every incoming payload is logged unchanged, including acknowledgements and API errors. The app
 does not interpret subscription success, reconstruct an order book, or check sequence numbers.
 Callbacks and client calls run on one `io_context` thread. The synchronous logger consumes each
-borrowed payload during its callback. See the [WebSocket contract](../../../docs/asio_comm/web_socket.md#usage-constraints-and-deferred-work).
+borrowed payload during its callback. See the [WebSocket contract][constraints].
 
 ## Assembly structure
 
-The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
-Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
+The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h][app-nodes].
+Exchange nodes and assembly composition remain in [main.cpp][main].
 
-`okx_spot_assembly` in [main.cpp](main.cpp) composes four nodes:
+`okx_spot_assembly` in [main.cpp][main] composes four nodes:
 
 - `asio_service` contributes the shared `io_context` through its `context_mixin`.
 - `app_terminator` owns signals and an optional exit timer; its context mixin exposes the exit result.
@@ -90,4 +90,12 @@ exercise the real keepalive interval and is excluded by the `dev` test preset.
 The `asio_comm_feeder_exit` local TLS suite checks zero/positive limits, delayed connection setup,
 Ctrl+C/SIGTERM, cancellation during setup, failure exits and invalid runtime arguments.
 
-[Project overview](../../../README.md)
+[Project overview][repo]
+
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[config]: config.h
+[okx-api-guide]: https://www.okx.com/docs-v5/en/#overview-websocket
+[constraints]: ../../../docs/asio_comm/web_socket.md#usage-constraints-and-deferred-work
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[repo]: ../../../README.md

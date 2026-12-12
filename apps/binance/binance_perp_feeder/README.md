@@ -6,7 +6,7 @@ one `nom::web_socket` connection. Defaults are `BTCUSDT` with `bookTicker`, `tra
 
 ## Build and run
 
-Follow the shared [build prerequisites](../../../docs/kit/build.md#toolchain). From the repository root:
+Follow the shared [build prerequisites][toolchain]. From the repository root:
 
 ```bash
 cmake --preset dev
@@ -32,7 +32,7 @@ contract; it does not wait for a WebSocket closing handshake. There is no automa
 
 ## Configuration and streams
 
-Settings live in `app_config` in [config.h](config.h), including `nom::log_config`.
+Settings live in `app_config` in [config.h][config], including `nom::log_config`.
 `--symbols`, `--channels`, `--endpoint`, and `--exit-after-sec` override the C++ settings.
 The optional runtime limit accepts unsigned whole seconds, including zero; omission disables it.
 Symbols accept ASCII letters and digits and are normalized to lowercase. Channel names are case-sensitive and
@@ -54,10 +54,10 @@ one `SUBSCRIBE` request containing every selected symbol/channel combination:
 | `depth` | `depthUpdate` | Incremental changes at the server's default interval |
 
 Book ticker and depth are documented in Binance's
-[public stream catalog](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/public).
+[public stream catalog][public-stream-catalog].
 Raw `trade` delivery was verified directly on the public endpoint on 2026-10-31: one connection
 received `trade`, `bookTicker`, and `depthUpdate` events together. The current published
-[market stream catalog](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/market)
+[market stream catalog][market-stream-catalog]
 lists aggregate trades but does not list this raw trade stream. Live behavior and published
 API coverage are distinct evidence; this example subscribes to `trade` without substituting
 `aggTrade`.
@@ -67,12 +67,12 @@ connection availability independently of market-data activity. Data freshness be
 
 Every payload is logged unchanged, including subscription acknowledgements and API errors.
 The app does not parse messages, reconcile snapshots, reconstruct an order book, or subscribe
-to private data. See the [WebSocket constraints](../../../docs/asio_comm/web_socket.md#usage-constraints-and-deferred-work).
+to private data. See the [WebSocket constraints][constraints].
 
 ## Assembly structure
 
-The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
-Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
+The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h][app-nodes].
+Exchange nodes and assembly composition remain in [main.cpp][main].
 
 `binance_perp_assembly` composes four nodes:
 
@@ -100,4 +100,14 @@ Ctrl+C/SIGTERM, cancellation during setup, failure exit codes and argument valid
 Zero/one-second limits and Ctrl+C after receiving trades were also verified against the public
 endpoint on 2026-11-05; each intentional stop exited successfully.
 
-See the [Spot feeder](../binance_spot_feeder/README.md) and [project overview](../../../README.md).
+See the [Spot feeder][binance-spot-feeder] and [project overview][repo].
+
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[config]: config.h
+[public-stream-catalog]: https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/public
+[market-stream-catalog]: https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/market
+[constraints]: ../../../docs/asio_comm/web_socket.md#usage-constraints-and-deferred-work
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[binance-spot-feeder]: ../binance_spot_feeder/README.md
+[repo]: ../../../README.md

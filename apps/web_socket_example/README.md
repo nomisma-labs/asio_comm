@@ -1,12 +1,12 @@
 # WebSocket example
 
-[web_socket_example](main.cpp) connects to a TLS WebSocket endpoint, optionally sends one
-message, prints the first reply, and closes the connection. The [component documentation](../../docs/asio_comm/web_socket.md)
+[web_socket_example][main] connects to a TLS WebSocket endpoint, optionally sends one
+message, prints the first reply, and closes the connection. The [component documentation][websocket]
 describes its state machine, events and usage constraints.
 
 ## Build and run
 
-Install the shared [build prerequisites](../../docs/kit/build.md#toolchain), OpenSSL development
+Install the shared [build prerequisites][toolchain], OpenSSL development
 files and a system CA certificate bundle. Run these commands from the repository root:
 
 ```bash
@@ -23,13 +23,13 @@ It exits with status 1 on failure. TLS verifies both the
 certificate chain and hostname; a private CA can be supplied
 using OpenSSL's `SSL_CERT_FILE` environment variable.
 
-Defaults and argument parsing live in [config.h](config.h). `app_config::validate() const` returns
+Defaults and argument parsing live in [config.h][config]. `app_config::validate() const` returns
 `std::expected<void, std::string>`; `main()` reports invalid settings before constructing the client.
 
 ## Using the client
 
-The client has a [module interface](../../src/asio_comm/web_socket.cppm) and a private
-[implementation unit](../../src/asio_comm/web_socket.cpp).
+The client has a [module interface][web-socket-module] and a private
+[implementation unit][web-socket-source].
 Link `nom::asio_comm` and `import nom.asio_comm;`. It uses base's
 `NOM_ENUM` and `nom::url`, Assembly's `nom::delegate`, and the shared logger.
 
@@ -40,7 +40,7 @@ The WebSocket module does not re-export these utilities.
 
 Source consumers must enable standard-library module detection before their first `project()`
 and use `IMPORT_STD` in their kit target helpers (or `nom_enable_std_modules(target)` for other targets);
-see [module setup](../../docs/kit/build.md#modules).
+see [module setup][modules].
 
 The client owns its endpoint as a `nom::url`, exposed by `client.url()`; its `port()` is numeric.
 Construct from a `wss` URL, or supply a host, `std::uint16_t` port, and encoded path/query:
@@ -93,7 +93,7 @@ The `disconnecting` status marks an internal graceful close: new sends are rejec
 work stops. `close()` is `noexcept`: it detaches immediately and attempts transport cleanup
 and cancellation independently, suppressing cleanup exceptions without a final event.
 
-The [WebSocket documentation](../../docs/asio_comm/web_socket.md) covers the state machine, events,
+The [WebSocket documentation][websocket] covers the state machine, events,
 usage constraints, deferred work and validation coverage.
 
 ## Validation
@@ -104,4 +104,13 @@ validated headers/User-Agent settings, rejected active updates, retained/reset p
 and repeated configured outbound pings.
 No public endpoint is needed for tests.
 
-See the [project overview](../../README.md) for repository dependencies and shared build instructions.
+See the [project overview][repo] for repository dependencies and shared build instructions.
+
+[main]: main.cpp
+[websocket]: ../../docs/asio_comm/web_socket.md
+[toolchain]: ../../docs/kit/build.md#toolchain
+[config]: config.h
+[web-socket-module]: ../../src/asio_comm/web_socket.cppm
+[web-socket-source]: ../../src/asio_comm/web_socket.cpp
+[modules]: ../../docs/kit/build.md#modules
+[repo]: ../../README.md

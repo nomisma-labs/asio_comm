@@ -1,12 +1,12 @@
 # HTTPS
 
 `nom::https` is an asynchronous HTTP/1.1 client over verified TLS, exported by `nom.asio_comm`
-from its `:https` partition. [https_example](../../apps/https_example/README.md) demonstrates
+from its `:https` partition. [https_example][https-example] demonstrates
 Assembly/relay integration and submitting another request from a response callback.
 
 The current implementation and example are **complete**. Synchronous send, pipelining,
 batching, the sending-workflow diagram and the broader exception audit are
-[deferred follow-ups](../../src/asio_comm/current_work.md#https-timer-completion).
+[deferred follow-ups][https-timer-completion].
 
 The constructor accepts an Asio executor and `nom::url` with an `https` scheme. The client owns
 one origin, reuses its TLS context across connection attempts, verifies the trust chain and
@@ -49,7 +49,7 @@ before delivering a response, and new work starts after delivery returns, so res
 can call `send()`, `close()`, `connect()` or destroy the client. Informational
 responses are skipped until the final response; HEAD, chunked bodies/trailers and bodyless
 statuses are handled by the parser. Over-read bytes are retained for subsequent parsing.
-[Beast parser/read contract](https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__http__async_read/overload1.html).
+[Beast parser/read contract][beast-parser-read-contract].
 
 ## Lifecycle and events
 
@@ -183,12 +183,12 @@ throws; accepted values take effect on the next `connect()`.
 
 All limits/timeouts must be positive. Queue capacity and per-request limits jointly bound accepted
 request storage; a queue deadline and per-request cancellation are not provided. Deadlines use
-[the generation-safe timer](timer.md). Failures during setup emit `network_error`; after connection,
+[the generation-safe timer][timer]. Failures during setup emit `network_error`; after connection,
 I/O/parser failures and deadlines emit one `on_disconnected` with a textual diagnostic.
 
 Truncated response bodies remain failures. A missing TLS close-notify is tolerated only during
 shutdown after complete HTTP parsing, where it cannot validate an incomplete body.
-[Beast TLS shutdown guidance](https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/using_io/ssl_tls_shutdown.html).
+[Beast TLS shutdown guidance][beast-tls-shutdown-guidance].
 
 ## Validation
 
@@ -205,3 +205,9 @@ truncation, upgrade rejection, TCP refusal, CA/hostname rejection, reset during 
 connection/read/write/shutdown stalls, callback-visible states and failure diagnostics, and the
 example's repeated GET workflow. Public exchange interoperability, HTTP/2,
 proxy support, authentication/signing, and application heartbeat policies are outside this suite.
+
+[https-example]: ../../apps/https_example/README.md
+[https-timer-completion]: ../../src/asio_comm/current_work.md#https-timer-completion
+[beast-parser-read-contract]: https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__http__async_read/overload1.html
+[timer]: timer.md
+[beast-tls-shutdown-guidance]: https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/using_io/ssl_tls_shutdown.html

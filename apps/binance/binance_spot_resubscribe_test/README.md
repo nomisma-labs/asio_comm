@@ -12,7 +12,7 @@ cmake --build --preset dev --target binance_spot_resubscribe_test
 ./build/dev/bin/binance_spot_resubscribe_test
 ```
 
-Defaults live in `app_config` in [config.h](config.h): endpoint
+Defaults live in `app_config` in [config.h][config]: endpoint
 `wss://stream.binance.com:443/ws`, initial symbol `BTCUSDT`, channel `trade`, additional symbol
 `ETHUSDT`, a threshold of three market-data messages, and `nom::log_config`.
 
@@ -45,12 +45,12 @@ to `market_data_logger`; the event views are borrowed for that call only.
 `Resubscription send returned true` means the local blocking write completed. Inspect the raw
 `{"result":null,"id":2}` acknowledgement and subsequent additional-symbol data to establish
 server acceptance and continued reads. These request/reply conventions follow the
-[Binance Spot stream specification](https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#live-subscribingunsubscribing-to-streams).
+[Binance Spot stream specification][binance-streams].
 
 This is a continuous diagnostic tool: it keeps logging after the additional subscription until
 interrupted or disconnected. Connection failures and disconnects exit with status 1; the tool
 does not turn log inspection into an automatic pass verdict. There is no reconnect or application
-deadline. The I/O node and service commands come from [common_app_nodes.h](../../common_app_nodes.h).
+deadline. The I/O node and service commands come from [common_app_nodes.h][app-nodes].
 `asio_service` owns the shared context, `resubscribe_client` owns the connection and
 counter, and `app` starts and runs the relay.
 
@@ -61,8 +61,14 @@ N=1/3/100, fragmented input, interleaved pings, acknowledgement exclusion, exact
 one connection, and continued data for both symbols. It also checks arguments and help output.
 The harness bounds execution and judges the result; it needs no Binance access.
 
-The [WS-03 investigation](../../../src/asio_comm/ws_current_work.md#ws-03) is closed as unconfirmed
+The [WS-03 investigation][ws-03] is closed as unconfirmed
 and records the passing baseline and conditions for reopening. These tests do not establish
 that every possible operation overlap is safe.
 For continuous subscriptions without a transition, use the
-[Binance Spot feeder](../binance_spot_feeder/README.md).
+[Binance Spot feeder][binance-spot-feeder].
+
+[config]: config.h
+[binance-streams]: https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md#live-subscribingunsubscribing-to-streams
+[app-nodes]: ../../common_app_nodes.h
+[ws-03]: ../../../src/asio_comm/ws_current_work.md#ws-03
+[binance-spot-feeder]: ../binance_spot_feeder/README.md

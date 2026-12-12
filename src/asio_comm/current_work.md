@@ -14,15 +14,15 @@ deferred follow-up work and do not keep this scope open.
 
 | Component | Completed scope |
 | --- | --- |
-| [`nom::https`](../../docs/asio_comm/https.md) | Verified TLS HTTP/1.1; validated requests/parameters; bounded FIFO with one active request/response exchange; owned request storage and response IDs; explicit lifecycle/deadline handlers; silent client close and internal graceful shutdown; moves and callback re-entry. [`https_example`](../../apps/https_example/README.md) demonstrates Assembly/relay integration. |
-| [`nom::timer`](../../docs/asio_comm/timer.md) | One-shot system-clock scheduling; generation-safe cancel/rearm; parameterless callbacks; lifetime-safe completion and moves; fatal diagnostics for unexpected backend errors. [`timer_example`](../../apps/timer_example/README.md) demonstrates rearming through Assembly/relay. HTTPS deadlines, WebSocket connection/Ping deadlines and application timers use it. |
+| [`nom::https`][https] | Verified TLS HTTP/1.1; validated requests/parameters; bounded FIFO with one active request/response exchange; owned request storage and response IDs; explicit lifecycle/deadline handlers; silent client close and internal graceful shutdown; moves and callback re-entry. [`https_example`][https-example] demonstrates Assembly/relay integration. |
+| [`nom::timer`][timer] | One-shot system-clock scheduling; generation-safe cancel/rearm; parameterless callbacks; lifetime-safe completion and moves; fatal diagnostics for unexpected backend errors. [`timer_example`][timer-example] demonstrates rearming through Assembly/relay. HTTPS deadlines, WebSocket connection/Ping deadlines and application timers use it. |
 
 **Deferred follow-ups**
 
 | Area / source | Remaining work |
 | --- | --- |
-| HTTPS sending — [`https.cpp`](https.cpp) | Synchronous send and its queue policy; diagram of the asynchronous sending workflow; request pipelining with FIFO response association; batching complete HTTP requests into one write. These remain separate TODOs. |
-| Exception audit — [WS-08](ws_current_work.md#ws-08) | Apply the agreed event/exception policy consistently to WebSocket and HTTPS and extend fault tests. Escaping transition/delegate exceptions are fatal: the outermost application handler logs and exits; no recovery/state guarantee is promised. |
+| HTTPS sending — [`https.cpp`][https-source] | Synchronous send and its queue policy; diagram of the asynchronous sending workflow; request pipelining with FIFO response association; batching complete HTTP requests into one write. These remain separate TODOs. |
+| Exception audit — [WS-08][ws-08] | Apply the agreed event/exception policy consistently to WebSocket and HTTPS and extend fault tests. Escaping transition/delegate exceptions are fatal: the outermost application handler logs and exits; no recovery/state guarantee is promised. |
 | Execution and simulation | Backend-neutral executor/clock/source contracts and virtual time remain the separate proposal below. |
 
 **Validation refreshed — 2026-11-05:** HTTPS and Timer unit suites and the HTTPS TLS loopback
@@ -39,18 +39,18 @@ shutdown and the offline connectivity runner. Python, SPDX headers, formatting a
 checks passed; the bootstrap recorded **11 passed, 0 failed, 0 skipped, 0 noted**.
 
 **Live connectivity smoke check — 2026-11-05 (Singapore):** the
-[saved report](../../apps/conn_test_summary.md) covers 20 feeders and 19 providers:
+[saved report][connectivity-summary] covers 20 feeders and 19 providers:
 **37 PASS, 1 NO_DATA, 1 SKIP**, with no application failures or process timeouts. All 19 catalog
 providers completed. Crypto.com's one-second feeder sample ended before data arrived; its
 subscription has a one-second startup delay. Binance SBE was skipped without its API key.
 This run used one second per feeder, ten seconds per provider after connection and ten seconds
 between runs; providers exited on completed output. The
-[runner](../../tools/asio_comm/conn_test.sh) now defaults to two seconds per feeder; the saved
+[runner][conn-test] now defaults to two seconds per feeder; the saved
 report retains the timings actually used for that run.
 
 This establishes short public-endpoint interoperability and payload receipt, not market-data
 correctness or sustained availability. Long-running control-Ping checks, network blackholes,
-server rotation and close-timeout coverage remain tracked in [WS-06](ws_current_work.md#ws-06).
+server rotation and close-timeout coverage remain tracked in [WS-06][ws-06].
 Private-feed/order-execution validation and the deferred features remain outside the completed scope.
 
 **Execution and simulation proposal**
@@ -64,7 +64,7 @@ The engine and simulation contracts below remain a design proposal. Backend-neut
 and virtual time are not yet implemented. Names follow the repository's `snake_case` convention:
 the EventEngine and EventSource concepts below are `event_engine` and `event_source`.
 The current WebSocket cleanup, defects, and validation plan remain in
-[ws_current_work.md](ws_current_work.md). This document owns the broader execution and
+[ws_current_work.md][ws-current-work]. This document owns the broader execution and
 simulation design; WebSocket-specific work should link here instead of duplicating it.
 
 **1. Why wrappers need a shared contract**
@@ -77,7 +77,7 @@ neutral execution and time wrappers remain future work.
 
 There are two additional dependencies that a timer wrapper alone would leave intact:
 
-- [web_socket.cpp](web_socket.cpp) calls `nom::clock::now()` throughout its
+- [web_socket.cpp][web-socket-source] calls `nom::clock::now()` throughout its
   events and control-Ping handling. A virtual timer cannot make code using a different clock deterministic.
 - WebSocket delegates receive a concrete `web_socket&`, and feeders relay borrowed payloads
   synchronously. A simulated source needs a compatible control/event contract and payload lifetime.
@@ -108,7 +108,7 @@ contexts, worker threads, affinity, and cross-thread queues only when required. 
 not inherently own an OS thread.
 
 The existing Assembly relay remains synchronous routing within a domain. Its
-[`pass_response()` implementation](../../external/nom_core/external/assembly/src/assembly/relay.cppm) directly
+[`pass_response()` implementation][relay-module] directly
 invokes the receiving node. Crossing domains must be an explicit queued operation with owned
 data; placing two domains on the same thread must not turn that queue into an inline call.
 
@@ -188,7 +188,7 @@ exchange time, due time, and callback time as one timestamp.
 `post()` must always defer invocation, including when called from the same domain. It must not
 recursively invoke the target. Asio's `post()` provides the corresponding same-thread deferred
 behavior, but the Nomisma contract should be stated independently of its backend.
-[Asio post contract](https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/post/overload1.html).
+[Asio post contract][asio-post-contract].
 
 For the first simulator, use a deterministic queue ordered by virtual delivery time and a
 monotonically increasing scheduling sequence. Define admission, not just the queue comparator:
@@ -222,7 +222,7 @@ and random generator.
 **5. Timer cancellation and lifetime**
 
 **COMPLETE — Asio-backed timer and example (2026-11-04).** The
-[timer contract](../../docs/asio_comm/timer.md) covers one-shot scheduling on `nom::clock`,
+[timer contract][timer] covers one-shot scheduling on `nom::clock`,
 parameterless expiry callbacks, generation-safe cancellation, callback lifetime and `noexcept`
 moves. Cancellation and rearming suppress obsolete completions, including success already
 queued for delivery. Current-generation completion errors log and terminate; setup and callback
@@ -391,10 +391,24 @@ work prompted by the alternate-backend and simulation use cases. It expands the 
 optional Boost-wrapper question into a concrete direction, while leaving the design choices
 above reviewable.
 
-Continue independent WebSocket contract/state/cleanup fixes from [ws_current_work.md](ws_current_work.md).
+Continue independent WebSocket contract/state/cleanup fixes from [ws_current_work.md][ws-current-work].
 Before redesigning its timers and timestamp types, settle steps A–C here so those fixes can use
 the chosen engine contract. The current blocking send still needs its own asynchronous-write
 and backpressure work; an engine wrapper cannot make a blocking operation nonblocking.
 
 Validation of the engine/simulation proposal is source review, contract consistency, and
 local-link checks. Its unimplemented contracts imply no performance or simulation correctness claim.
+
+[https]: ../../docs/asio_comm/https.md
+[https-example]: ../../apps/https_example/README.md
+[timer]: ../../docs/asio_comm/timer.md
+[timer-example]: ../../apps/timer_example/README.md
+[https-source]: https.cpp
+[ws-08]: ws_current_work.md#ws-08
+[connectivity-summary]: ../../apps/conn_test_summary.md
+[conn-test]: ../../tools/asio_comm/conn_test.sh
+[ws-06]: ws_current_work.md#ws-06
+[ws-current-work]: ws_current_work.md
+[web-socket-source]: web_socket.cpp
+[relay-module]: ../../external/nom_core/external/assembly/src/assembly/relay.cppm
+[asio-post-contract]: https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/post/overload1.html

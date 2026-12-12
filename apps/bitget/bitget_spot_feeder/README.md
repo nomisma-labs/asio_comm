@@ -1,10 +1,10 @@
 # bitget spot feeder
 
-`bitget_spot_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h](config.h).
+`bitget_spot_feeder` uses `nom::web_socket` and Assembly/relay with C++ defaults in [config.h][config].
 
 ## Build and run
 
-From the repository root, after installing the [build prerequisites](../../../docs/kit/build.md#toolchain):
+From the repository root, after installing the [build prerequisites][toolchain]:
 
 ```bash
 cmake --preset dev
@@ -34,18 +34,18 @@ flushes logs. It does not wait for a WebSocket closing handshake. There is no au
 
 Uses the current V3 public endpoint with uppercase `BTCUSDT`. Requests use `instType:spot`, `topic` and `symbol`. Channels map to `ticker` (200 ms), `publicTrade` and `books` (initial snapshot then 50 ms updates). A single batched command is limited to 100 selected pairs and a 4096-byte args budget in this example.
 
-- [Official API reference 1](https://www.bitget.com/docs/uta/websocket/public/Tickers-Channel)
-- [Official API reference 2](https://www.bitget.com/docs/uta/websocket/public/New-Trades-Channel)
-- [Official API reference 3](https://www.bitget.com/docs/uta/websocket/public/Order-Book-Channel)
-- [Official API reference 4](https://www.bitget.com/docs/uta/quick-start)
+- [Official API reference 1][api-1]
+- [Official API reference 2][api-2]
+- [Official API reference 3][api-3]
+- [Official API reference 4][api-4]
 
 ## Assembly integration
 
-The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h](../../common_app_nodes.h).
-Exchange nodes and assembly composition remain in [main.cpp](main.cpp).
+The I/O node, terminator and lifecycle events are shared in [common_app_nodes.h][app-nodes].
+Exchange nodes and assembly composition remain in [main.cpp][main].
 
-[config.h](config.h) contains defaults, argument parsing and `app_config::validate()`. Validation returns
-`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp](main.cpp),
+[config.h][config] contains defaults, argument parsing and `app_config::validate()`. Validation returns
+`std::expected<void, std::string>` and leaves the configuration unchanged. In [main.cpp][main],
 `asio_service` owns the I/O context, `app_terminator` owns signals and an optional exit timer,
 `bitget_spot_client` owns the WebSocket and its protocol callbacks, and `market_data_logger`
 consumes responses through `nom::relay<Traits>::pass_response`. `bitget_spot_assembly` combines these
@@ -70,4 +70,14 @@ wire requests, fragmented messages, heartbeat handling and shutdown. A short pub
 The `asio_comm_feeder_exit` local TLS suite checks zero/positive limits, delayed connection setup,
 Ctrl+C/SIGTERM, cancellation during setup, failure exits and invalid runtime arguments.
 
-[Applications overview](../../README.md)
+[Applications overview][apps]
+
+[config]: config.h
+[toolchain]: ../../../docs/kit/build.md#toolchain
+[api-1]: https://www.bitget.com/docs/uta/websocket/public/Tickers-Channel
+[api-2]: https://www.bitget.com/docs/uta/websocket/public/New-Trades-Channel
+[api-3]: https://www.bitget.com/docs/uta/websocket/public/Order-Book-Channel
+[api-4]: https://www.bitget.com/docs/uta/quick-start
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[apps]: ../../README.md

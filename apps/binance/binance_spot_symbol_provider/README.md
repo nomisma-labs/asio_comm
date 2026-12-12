@@ -18,7 +18,7 @@ On success, stdout contains the complete response followed by a newline. A byte 
 to stderr. Failure diagnostics may also appear in the logger's console output;
 check the exit status before using the output file.
 
-Defaults live in `app_config` in [config.h](config.h): the endpoint, a 64 MiB incoming-message
+Defaults live in `app_config` in [config.h][config]: the endpoint, a 64 MiB incoming-message
 limit, and `nom::log_config`. Command-line overrides include:
 
 ```bash
@@ -59,7 +59,7 @@ The production endpoint is `wss://ws-api.binance.com:443/ws-api/v3`. On connecti
 This selects symbols with Spot permission, including non-trading statuses, and suppresses the
 contents of `permissionSets` using `showPermissionSets:false`. Trading filters and the other
 symbol metadata remain available. Endpoint, request, and response fields follow the
-[Binance Spot WebSocket API specification](https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-api.md#exchange-information).
+[Binance Spot WebSocket API specification][binance-ws-api].
 
 String checks look for an `error` field and require a `status` token of `200`, allowing whitespace
 around the colon and value. Error diagnostics include the original response. These checks assume
@@ -74,7 +74,7 @@ does not bound total process memory.
 
 ## Assembly and validation
 
-The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h](../../common_app_nodes.h).
+The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h][app-nodes].
 
 `asio_service` supplies the shared `io_context`; `app_terminator` owns the exit result, signal wait and optional exit timer.
 `binance_spot_client`
@@ -87,3 +87,7 @@ The local TLS integration suite checks requests, raw output, responses above 16 
 responses with interleaved ping frames, size boundaries, partial messages, API error detection,
 and arguments. It also verifies large WebSocket sends and receives and the library's unchanged
 16 MiB default. No external service is needed for these tests.
+
+[config]: config.h
+[binance-ws-api]: https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-api.md#exchange-information
+[app-nodes]: ../../common_app_nodes.h

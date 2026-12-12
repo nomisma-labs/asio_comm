@@ -4,7 +4,7 @@
 
 ## Build and run
 
-Install the shared [build prerequisites](../../docs/kit/build.md#toolchain), then run from the repository root:
+Install the shared [build prerequisites][toolchain], then run from the repository root:
 
 ```bash
 cmake --workflow --preset dev
@@ -13,7 +13,7 @@ cmake --workflow --preset dev
 
 ## Workflow
 
-The [example](main.cpp) creates an `app_config` with an application name, a message, and
+The [example][main] creates an `app_config` with an application name, a message, and
 `nom::log_config`. It initializes the console logger before running a two-node `nom::assembly`
 through `nom::relay`:
 
@@ -28,7 +28,7 @@ returns. The warning and error are demonstrations; the app exits successfully.
 
 ## Configuration
 
-Settings are plain C++ values in `app_config`; edit [config.h](config.h) and rebuild:
+Settings are plain C++ values in `app_config`; edit [config.h][config] and rebuild:
 
 ```cpp
 struct app_config
@@ -48,4 +48,9 @@ and does not load configuration files.
 `./bootstrap.sh ci` builds the example and runs an integration check for the full relay
 workflow. This check is also included in `complete`; the `dev` preset skips it.
 
-See the [project overview](../../README.md) for repository dependencies and shared build instructions.
+See the [project overview][repo] for repository dependencies and shared build instructions.
+
+[toolchain]: ../../docs/kit/build.md#toolchain
+[main]: main.cpp
+[config]: config.h
+[repo]: ../../README.md

@@ -6,7 +6,7 @@
 The provider follows each `nextPageCursor` and selects `contractType=LinearPerpetual`. It emits one V5
 envelope after the last page, with an empty cursor. A repeated cursor, a failed page, or a combined
 response larger than `--max-response-size` fails the request before publication.
-[Instruments API](https://bybit-exchange.github.io/docs/v5/market/instrument)
+[Instruments API][instruments-api]
 
 ## Build and run
 
@@ -18,4 +18,7 @@ cmake --build --preset dev --target bybit_perp_symbol_provider
 
 The default response body limit is 16 MiB. Override it with `--max-response-size BYTES`. The provider
 reports the published catalog size on stderr and exits successfully once it writes the catalog.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[instruments-api]: https://bybit-exchange.github.io/docs/v5/market/instrument
+[apps]: ../../README.md

@@ -4,7 +4,7 @@
 
 The exchange uses the same public socket for spot and derivatives. Swap identifiers end in `-PERP`. The
 feeder waits one second after connection before subscribing and replies to application heartbeats.
-[Market data API](https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket-single-page/)
+[Market data API][market-data-api]
 
 | Option | Wire channel |
 | --- | --- |
@@ -21,6 +21,10 @@ cmake --build --preset dev --target crypto_com_perp_feeder
 ```
 
 The default symbol is `BTCUSD-PERP`. Use the
-[symbol provider](../crypto_com_perp_symbol_provider/README.md) for the catalog. Each run reports
+[symbol provider][crypto-com-perp-provider] for the catalog. Each run reports
 message and payload-byte counts on stderr.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[market-data-api]: https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket-single-page/
+[crypto-com-perp-provider]: ../crypto_com_perp_symbol_provider/README.md
+[apps]: ../../README.md

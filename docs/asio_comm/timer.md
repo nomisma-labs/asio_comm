@@ -2,7 +2,7 @@
 
 `nom::timer` is an Asio-backed, one-shot system-clock timer exported by `nom.asio_comm` from its
 `:timer` partition. Include Boost's executor/context headers at the composition boundary.
-See the [example](../../apps/timer_example/README.md).
+See the [example][timer-example].
 
 ```cpp
 nom::init_logger(nom::main_logger); // Once at application startup; import nom.core.
@@ -28,7 +28,7 @@ Moving retains the original executor and callback captures; it does not redirect
 
 Cancel/rearm suppresses obsolete callbacks even when successful expiry was already queued,
 including dispatch delayed beyond a replacement deadline. Generation checks provide this
-guarantee; [backend cancellation alone does not](https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/basic_waitable_timer/cancel.html).
+guarantee; [backend cancellation alone does not][cancellation].
 
 The parameterless callback reports successful expiry. Ordinary cancellation is suppressed.
 An unexpected Boost timer error invokes `LFATAL` with the generation and Boost error details.
@@ -53,9 +53,13 @@ backend cancellation exceptions after logical invalidation.
 
 The current timer and example are **complete**. HTTPS deadlines and WebSocket connection and
 active/passive Ping waits use this timer. Backend-neutral execution and virtual time are
-[separate follow-up work](../../src/asio_comm/current_work.md#https-timer-completion).
+[separate follow-up work][https-timer-completion].
 
 Validation covers deferred expiry, queued-success cancellation/rearm after a delayed dispatch,
 capture release, moves and moved-from reuse, callback reentry/destruction, independent timers
 on separate threads, invalid arguments and callback exceptions. Fault injection verified fatal
 logging and termination.
+
+[timer-example]: ../../apps/timer_example/README.md
+[cancellation]: https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/basic_waitable_timer/cancel.html
+[https-timer-completion]: ../../src/asio_comm/current_work.md#https-timer-completion

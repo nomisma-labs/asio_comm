@@ -1,13 +1,13 @@
 # WebSocket
 
-This records the public [module interface](../../src/asio_comm/web_socket.cppm),
-[parameters](../../src/asio_comm/ws_params.cppm), and
-the [session implementation](../../src/asio_comm/web_socket.cpp). The WebSocket timestamps received messages
+This records the public [module interface][web-socket-module],
+[parameters][ws-params-module], and
+the [session implementation][web-socket-source]. The WebSocket timestamps received messages
 with `nom::clock::now()` when the read completes. The diagram describes
 one `web_socket::session`. The wrapper constructs its first session eagerly; the first
-`connect()` starts that session, and later attempts close and replace the previous session. Usage examples are in the [WebSocket example README](../../apps/web_socket_example/README.md).
+`connect()` starts that session, and later attempts close and replace the previous session. Usage examples are in the [WebSocket example README][web-socket-example].
 Usage constraints, deferred work and validation coverage follow the event descriptions.
-See [WebSocket Ping and heartbeats](web_socket_ping.md) for control-Ping design, probe state
+See [WebSocket Ping and heartbeats][websocket-ping] for control-Ping design, probe state
 transitions and exchange-specific application heartbeat policies.
 The diagram assumes the existing contract of serialized calls and nonthrowing delegates.
 `web_socket` holds the session and forwards commands and queries. Its `connect()` only checks
@@ -229,7 +229,7 @@ The current backend supports at most 65,533 bytes for a field name or value, inc
 `Sec-WebSocket-Accept`, `Sec-WebSocket-Extensions`, `Content-Length`, and `Transfer-Encoding`
 are managed handshake/framing fields and cannot be overridden. `User-Agent` remains an allowed
 override of `agent_name`; `Sec-WebSocket-Protocol` is not reserved by this validator.
-Header syntax follows the [HTTP field rules](https://www.rfc-editor.org/rfc/rfc9110.html#section-5).
+Header syntax follows the [HTTP field rules][http-field-rules].
 
 `max_message_size` is applied before the WebSocket handshake on each attempt. A message whose
 declared or accumulated length exceeds it fails the read without delivering a partial
@@ -241,8 +241,8 @@ protocol diagnostic. Close-write failures can still be reported as transport err
 teardown begins. Zero is rejected rather than
 requesting the backend's unlimited mode. This setting does not limit outgoing messages or total
 process memory, and the receive buffer can retain allocated capacity after consuming a message.
-See [Beast's message-size option](https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__websocket__stream/read_message_max/overload1.html)
-and the [Spot symbol provider](../../apps/binance/binance_spot_symbol_provider/README.md).
+See [Beast's message-size option][beast-message-size-option]
+and the [Spot symbol provider][binance-spot-provider].
 
 ### Connection completions
 
@@ -332,7 +332,7 @@ states and unknown status values.
 
 ### Timers and internal close request
 
-See the separate [active Ping state machine](web_socket_ping.md#active-ping-state-machine)
+See the separate [active Ping state machine][active-ping]
 for probe statuses and callback ordering.
 
 Active Ping probing and the passive Ping deadline have independent optional `nom::timer` instances.
@@ -372,7 +372,7 @@ connection attempts.
 
 The connection deadline uses `params().async_operation_timeout_sec`, starting before DNS
 resolution and ending on WebSocket handshake success, failure or cancellation. It uses
-[`nom::timer`](timer.md), with a weak session capture. Socket buffer sizes are applied after
+[`nom::timer`][timer], with a weak session capture. Socket buffer sizes are applied after
 TCP connects. Beast's TCP and opening-handshake deadlines are disabled; its client close
 timeout is enabled after the successful upgrade. Idle timeout and automatic Pings remain disabled.
 Each active Ping write independently reuses `async_operation_timeout_sec` through its probe timer.
@@ -401,15 +401,15 @@ These are outputs of the current machine, shown as actions on edges:
   it. Queued sends and backpressure are outside the current API. Interaction with pending ping
   or automatic control-frame writes still needs review: serialized handlers alone do not
   prevent asynchronous operations from overlapping. The receive-callback resubscription cases
-  passed; [WS-03](../../src/asio_comm/ws_current_work.md#ws-03) is closed as unconfirmed. Conditional
+  passed; [WS-03][ws-03] is closed as unconfirmed. Conditional
   buffering and a send gate are deferred pending a reproducible failure or an explicit API requirement.
 - **Liveness and data freshness.** Active/passive control-Ping policies monitor connection
   availability. Data-freshness monitoring belongs to the subscriber, which can distinguish
   market updates from application heartbeats, acknowledgements and other messages. Use a
-  [subscriber-owned timer](timer.md), refresh it only for relevant data, and choose the timeout
+  [subscriber-owned timer][timer], refresh it only for relevant data, and choose the timeout
   and close/reconnect policy there. The WebSocket client does not close merely because data is
   quiet; Beast's idle timeout and automatic idle Pings remain disabled.
-  Live Ping/network-loss validation remains pending in [WS-06](../../src/asio_comm/ws_current_work.md#ws-06).
+  Live Ping/network-loss validation remains pending in [WS-06][ws-06].
   Active/passive deadlines use generation-based cancellation through `nom::timer`.
   The connection attempt has a separate DNS-through-upgrade deadline, including when both Ping policies are disabled.
 - **Exceptions after connection — deferred.** Read/ping/timer initiation, control-callback
@@ -464,3 +464,16 @@ The existing tests cover:
 
 Live Ping/network-loss validation and the deferred write/exception cases above remain pending.
 Subscriber data classification and freshness monitoring are application responsibilities.
+
+[web-socket-module]: ../../src/asio_comm/web_socket.cppm
+[ws-params-module]: ../../src/asio_comm/ws_params.cppm
+[web-socket-source]: ../../src/asio_comm/web_socket.cpp
+[web-socket-example]: ../../apps/web_socket_example/README.md
+[websocket-ping]: web_socket_ping.md
+[http-field-rules]: https://www.rfc-editor.org/rfc/rfc9110.html#section-5
+[beast-message-size-option]: https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/ref/boost__beast__websocket__stream/read_message_max/overload1.html
+[binance-spot-provider]: ../../apps/binance/binance_spot_symbol_provider/README.md
+[active-ping]: web_socket_ping.md#active-ping-state-machine
+[timer]: timer.md
+[ws-03]: ../../src/asio_comm/ws_current_work.md#ws-03
+[ws-06]: ../../src/asio_comm/ws_current_work.md#ws-06

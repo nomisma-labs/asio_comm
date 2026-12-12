@@ -44,7 +44,7 @@ Omit symbol/symbols to retrieve the full API catalog. Instrument discovery is JS
 
 IP request weight 10. One request is made per run; there is no polling, batching, retry or shared
 rate limiter. HTTP 429 and other non-200 responses fail without automatic retry.
-See the [official API reference](https://mexcdevelop.github.io/apidocs/spot_v3_en/#exchange-information).
+See the [official API reference][api].
 
 Abbreviated entry (illustrative, not current trading rules):
 
@@ -62,10 +62,10 @@ Only basic string checks identify success/error fields; there is no JSON parser,
 normalization or instrument filtering. Requests ask for `Accept-Encoding: identity`.
 Redirects, compressed responses and authentication are not handled by this example.
 
-[config.h](config.h) owns defaults, argument parsing and nonthrowing `app_config::validate()`.
-The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h](../../common_app_nodes.h).
+[config.h][config] owns defaults, argument parsing and nonthrowing `app_config::validate()`.
+The shared I/O node, terminator and lifecycle events are defined in [common_app_nodes.h][app-nodes].
 
-In [main.cpp](main.cpp), `asio_service` owns the I/O context, and `app_terminator` owns signals, the optional exit timer and the exit result.
+In [main.cpp][main], `asio_service` owns the I/O context, and `app_terminator` owns signals, the optional exit timer and the exit result.
 `mexc_spot_client`
 owns HTTPS and its callbacks, and `symbol_output` consumes borrowed data synchronously through
 the relay. HTTPS owns connection/request deadlines; SIGINT/SIGTERM close the request silently.
@@ -73,4 +73,10 @@ Success exits 0 only after the catalog is written; errors, cancellation and outp
 
 The `asio_comm_https_symbol_providers` integration suite uses local TLS peers to check requests,
 response assembly, API/HTTP errors, size limits and shutdown. Live verification is recorded in the
-[applications overview](../../README.md#implementation-and-validation).
+[applications overview][validation].
+
+[api]: https://mexcdevelop.github.io/apidocs/spot_v3_en/#exchange-information
+[config]: config.h
+[app-nodes]: ../../common_app_nodes.h
+[main]: main.cpp
+[validation]: ../../README.md#implementation-and-validation

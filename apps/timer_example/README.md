@@ -2,8 +2,8 @@
 
 A small Assembly/relay application: arm `nom::timer`, relay each expiry to an output node,
 and rearm until the requested number of ticks has been delivered. Configuration and validation
-are in [config.h](config.h). The I/O node and service commands come from
-[common_app_nodes.h](../common_app_nodes.h); completion state belongs to the timer source.
+are in [config.h][config]. The I/O node and service commands come from
+[common_app_nodes.h][app-nodes]; completion state belongs to the timer source.
 
 ```sh
 cmake --preset dev
@@ -19,5 +19,9 @@ Rearming from the callback implements fixed-delay scheduling; callback execution
 latency add to the interval. The stop command calls `cancel()` without emitting another tick.
 Timer expiry is asynchronous, and relay routing itself remains synchronous. The context outlives
 the timer, all callbacks run on its single thread, and the process drains canceled handlers.
-See [the timer contract](../../docs/asio_comm/timer.md) for generation-based cancellation,
+See [the timer contract][timer] for generation-based cancellation,
 fatal error policy and ownership. This example is included in all normal build presets, including `dev`.
+
+[config]: config.h
+[app-nodes]: ../common_app_nodes.h
+[timer]: ../../docs/asio_comm/timer.md

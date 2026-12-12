@@ -4,7 +4,7 @@
 
 The public contract table contains contract sizes, settlement currencies, and price and volume units.
 The provider selects `futureType=1`.
-[Instruments API](https://mexcdevelop.github.io/apidocs/contract_v1_en/)
+[Instruments API][instruments-api]
 
 ## Build and run
 
@@ -16,4 +16,7 @@ cmake --build --preset dev --target mexc_perp_symbol_provider
 
 The default response body limit is 16 MiB. Override it with `--max-response-size BYTES`. The provider
 reports the published catalog size on stderr and exits successfully once it writes the catalog.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[instruments-api]: https://mexcdevelop.github.io/apidocs/contract_v1_en/
+[apps]: ../../README.md

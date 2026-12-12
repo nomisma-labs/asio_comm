@@ -4,7 +4,7 @@
 
 V3 subscriptions use the public `linear` channel and the pair’s uppercase identifier. Each request
 carries a millisecond timestamp. The feeder sends an application ping every 15 seconds.
-[Market data API](https://www.lbank.info/apidocs/websocket/subscription/)
+[Market data API][market-data-api]
 
 | Option | Wire channel |
 | --- | --- |
@@ -20,6 +20,10 @@ cmake --build --preset dev --target lbank_perp_feeder
 ./build/dev/bin/lbank_perp_feeder --symbols BTCUSDT --channels ticker,trade,depth --exit-after-sec 5
 ```
 
-The default symbol is `BTCUSDT`. Use the [symbol provider](../lbank_perp_symbol_provider/README.md) for
+The default symbol is `BTCUSDT`. Use the [symbol provider][lbank-perp-provider] for
 the catalog. Each run reports message and payload-byte counts on stderr.
-Use `--help` for command-line options and the [application guide](../../README.md) for shutdown behavior.
+Use `--help` for command-line options and the [application guide][apps] for shutdown behavior.
+
+[market-data-api]: https://www.lbank.info/apidocs/websocket/subscription/
+[lbank-perp-provider]: ../lbank_perp_symbol_provider/README.md
+[apps]: ../../README.md
