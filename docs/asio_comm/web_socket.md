@@ -4,7 +4,7 @@ This records the public [module interface][web-socket-module],
 [parameters][ws-params-module], and
 the [session implementation][web-socket-source]. The WebSocket timestamps received messages
 with `nom::clock::now()` when the read completes. The diagram describes
-one `web_socket::session`. The wrapper constructs its first session eagerly; the first
+bone `web_socket::session`. The wrapper constructs its first session eagerly; the first
 `connect()` starts that session, and later attempts close and replace the previous session. Usage examples are in the [WebSocket example README][web-socket-example].
 Usage constraints, deferred work and validation coverage follow the event descriptions.
 See [WebSocket Ping and heartbeats][websocket-ping] for control-Ping design, probe state
