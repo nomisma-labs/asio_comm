@@ -6,6 +6,14 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
+- Set timer callbacks with `set_callback()` and pass only the deadline or delay to
+  `arm_at()` or `arm_after()`. Callbacks persist across expiry, cancellation and rearming.
+  Replacing a callback preserves the current deadline.
+- Create named timers through `asio_service` with `ctx.create_timer(name)`. Use
+  `name()` or `operator<<` to identify a timer.
+
 ## [0.11.4] - 2026-12-13
 
 - Move Markdown link definitions to the end of each document and sync the shared kit from

@@ -38,7 +38,7 @@ int main(int argc, char** argv)
         source->update_params(params);
         std::optional<nom::https> destination;
         nom::https* expected_owner = source.get();
-        nom::timer transfer_timer(io.get_executor());
+        nom::timer transfer_timer(io.get_executor(), "https.transfer");
         unsigned connected{}, responses{}, disconnected{}, replaced_connected{};
         std::string source_id;
 
@@ -69,6 +69,7 @@ int main(int argc, char** argv)
             require(destination->session_id() == source_id, "Self-move preserves the session");
         };
 
+        transfer_timer.set_callback(transfer);
         const nom::https::https_delegate callbacks{
             [&](nom::https& client, const nom::event::on_connected&)
             {
@@ -80,7 +81,7 @@ int main(int argc, char** argv)
                 if (active_destination)
                     transfer();
                 else if (!connecting && !in_response)
-                    transfer_timer.arm_after(std::chrono::milliseconds{20}, transfer);
+                    transfer_timer.arm_after(std::chrono::milliseconds{20});
             },
             [&](nom::https& client, const nom::event::on_disconnected& event)
             {

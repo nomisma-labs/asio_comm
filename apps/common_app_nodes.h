@@ -89,14 +89,14 @@ public:
                 stop(require_completion_ ? 1 : 0);
                 break;
             }
-            exit_timer_.emplace(nom::ctx(this).io.get_executor());
-            exit_timer_->arm_after(std::chrono::seconds{*exit_after_sec_},
-                                   [this]
-                                   {
-                                       report_stop(
-                                           std::format("Stopping after {} seconds connected", *exit_after_sec_));
-                                       stop(require_completion_ ? 1 : 0);
-                                   });
+            exit_timer_.emplace(nom::ctx(this).create_timer("app.exit"));
+            exit_timer_->set_callback(
+                [this]
+                {
+                    report_stop(std::format("Stopping after {} seconds connected", *exit_after_sec_));
+                    stop(require_completion_ ? 1 : 0);
+                });
+            exit_timer_->arm_after(std::chrono::seconds{*exit_after_sec_});
             break;
         case nom::event::feed_event::completed:
             stop(0);

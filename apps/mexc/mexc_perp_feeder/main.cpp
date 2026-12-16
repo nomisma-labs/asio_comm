@@ -112,11 +112,14 @@ public:
     explicit mexc_perp_client(const app_config& config)
         : requests_(subscription_requests(config)),
           client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
-          ping_timer_(nom::ctx(this).io.get_executor()), subscribe_timer_(nom::ctx(this).io.get_executor())
+          ping_timer_(nom::ctx(this).create_timer("mexc_perp.ping")),
+          subscribe_timer_(nom::ctx(this).create_timer("mexc_perp.subscribe"))
     {
         auto params = client_.params();
         params.max_message_size = config.max_message_size;
         client_.update_params(params);
+        ping_timer_.set_callback([this] { on_ping_timer(); });
+        subscribe_timer_.set_callback([this] { subscribe(); });
     }
 
     void on_request(nom::event::service_command command)
@@ -189,20 +192,21 @@ private:
         if (next_request_ < requests_.size())
         {
             // Startup pacing only; a dynamic subscriber must also track its exchange's quotas.
-            subscribe_timer_.arm_after(std::chrono::milliseconds(200), [this] { subscribe(); });
+            subscribe_timer_.arm_after(std::chrono::milliseconds(200));
         }
     }
 
     void start_ping_timer()
     {
-        ping_timer_.arm_after(std::chrono::seconds(15),
-                              [this]
-                              {
-                                  if (!client_.is_connected())
-                                      return;
-                                  if (send(R"({"method":"ping"})"))
-                                      start_ping_timer();
-                              });
+        ping_timer_.arm_after(std::chrono::seconds(15));
+    }
+
+    void on_ping_timer()
+    {
+        if (!client_.is_connected())
+            return;
+        if (send(R"({"method":"ping"})"))
+            start_ping_timer();
     }
 
     std::vector<std::string> requests_;

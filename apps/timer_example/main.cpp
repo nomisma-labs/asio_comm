@@ -28,8 +28,9 @@ namespace example
         };
 
         explicit timer_source(const app_config& config)
-            : timer_(nom::ctx(this).io.get_executor()), delay_(config.delay_ms), remaining_(config.ticks)
+            : timer_(nom::ctx(this).create_timer("tick")), delay_(config.delay_ms), remaining_(config.ticks)
         {
+            timer_.set_callback([this] { on_tick(); });
         }
 
         void on_request(nom::event::service_command action)
@@ -37,7 +38,7 @@ namespace example
             switch (action)
             {
             case nom::event::service_command::start:
-                arm();
+                timer_.arm_after(delay_);
                 break;
             case nom::event::service_command::stop:
                 timer_.cancel();
@@ -46,18 +47,13 @@ namespace example
         }
 
     private:
-        void arm()
+        void on_tick()
         {
-            // One-shot timers make the periodic policy explicit: this is fixed delay after each callback.
-            timer_.arm_after(delay_,
-                             [this]
-                             {
-                                 nom::relay<Traits>::pass_response(this);
-                                 if (--remaining_)
-                                     arm();
-                                 else
-                                     nom::ctx(this).success = true;
-                             });
+            nom::relay<Traits>::pass_response(this);
+            if (--remaining_)
+                timer_.arm_after(delay_);
+            else
+                nom::ctx(this).success = true;
         }
 
         nom::timer timer_;

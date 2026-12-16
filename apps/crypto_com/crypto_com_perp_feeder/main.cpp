@@ -136,11 +136,12 @@ public:
     explicit crypto_com_perp_client(const app_config& config)
         : requests_(subscription_requests(config)),
           client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
-          subscribe_timer_(nom::ctx(this).io.get_executor())
+          subscribe_timer_(nom::ctx(this).create_timer("crypto_com_perp.subscribe"))
     {
         auto params = client_.params();
         params.max_message_size = config.max_message_size;
         client_.update_params(params);
+        subscribe_timer_.set_callback([this] { subscribe(); });
     }
 
     void on_request(nom::event::service_command command)
@@ -167,7 +168,7 @@ public:
         // One connection: subscribe -> acknowledgements/errors -> continuous updates.
         // send() confirms the local write only; responses are handled in the data callback.
         // The market API asks clients to wait one second before the first subscription.
-        subscribe_timer_.arm_after(std::chrono::milliseconds(1000), [this] { subscribe(); });
+        subscribe_timer_.arm_after(std::chrono::milliseconds(1000));
     }
 
     void operator()(nom::web_socket& connection, const nom::event::ws_data& event)

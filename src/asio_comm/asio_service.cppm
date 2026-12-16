@@ -7,6 +7,9 @@ module;
 
 export module nom.asio_comm:asio_service;
 
+import std;
+import :timer;
+
 export namespace nom
 {
     template <typename Traits> class asio_service
@@ -14,6 +17,11 @@ export namespace nom
         template <typename IoContext> struct context_storage
         {
             IoContext io;
+
+            [[nodiscard]] timer create_timer(std::string name = "timer")
+            {
+                return timer{io.get_executor(), std::move(name)};
+            }
         };
 
     public:

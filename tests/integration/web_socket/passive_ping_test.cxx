@@ -41,7 +41,7 @@ int main(int argc, char** argv)
 
         std::optional<nom::web_socket> moved;
         nom::web_socket* owner = &client;
-        nom::timer deadline(io.get_executor());
+        nom::timer deadline(io.get_executor(), "passive_ping.deadline");
         nom::clock::time_point connected_at{};
         unsigned connected = 0;
         unsigned disconnected = 0;
@@ -135,7 +135,8 @@ int main(int argc, char** argv)
                 else if constexpr (std::same_as<event_type, nom::event::network_error>)
                     fail(event.description);
             }};
-        deadline.arm_after(std::chrono::seconds(8), [&] { fail("Passive Ping test did not finish"); });
+        deadline.set_callback([&] { fail("Passive Ping test did not finish"); });
+        deadline.arm_after(std::chrono::seconds(8));
         client.connect(callbacks);
         io.run();
         const unsigned expected_connected = mode == "reconnect" ? 2u : 1u;

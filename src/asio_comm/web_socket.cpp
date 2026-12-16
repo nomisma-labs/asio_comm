@@ -80,7 +80,8 @@ namespace nom
 
         struct connection_setup
         {
-            explicit connection_setup(const net::any_io_executor& executor) : resolver(executor), deadline(executor)
+            explicit connection_setup(const net::any_io_executor& executor)
+                : resolver(executor), deadline(executor, "web_socket.connect")
             {
             }
 
@@ -99,7 +100,7 @@ namespace nom
                 send_done,
                 failed
             };
-            explicit active_ping(const net::any_io_executor& executor) : timer(executor)
+            explicit active_ping(const net::any_io_executor& executor) : timer(executor, "web_socket.active_ping")
             {
             }
 
@@ -221,15 +222,24 @@ namespace nom
                     if (parent_->params_.active_ping)
                         active_ping_.emplace(parent_->io_->executor);
                     if (parent_->params_.passive_ping)
-                        passive_ping_timer_.emplace(parent_->io_->executor);
+                    {
+                        passive_ping_timer_.emplace(parent_->io_->executor, "web_socket.passive_ping");
+                        passive_ping_timer_->set_callback(
+                            [weak = weak_from_this()]
+                            {
+                                if (auto self = weak.lock())
+                                    self->on_passive_ping_timer();
+                            });
+                    }
                     connection_setup_ = std::make_unique<connection_setup>(parent_->io_->executor);
-                    connection_setup_->deadline.arm_after(
-                        std::chrono::seconds{parent_->params_.async_operation_timeout_sec},
+                    connection_setup_->deadline.set_callback(
                         [weak = weak_from_this()]
                         {
                             if (auto self = weak.lock())
                                 self->on_connection_deadline();
                         });
+                    connection_setup_->deadline.arm_after(
+                        std::chrono::seconds{parent_->params_.async_operation_timeout_sec});
                     connection_setup_->resolver.async_resolve(
                         parent_->url_.host(),
                         std::to_string(parent_->url_.port()),
@@ -603,12 +613,7 @@ namespace nom
             assert(passive_ping_timer_ && parent_->params_.passive_ping);
             // The first deadline uses handshake time; later deadlines use server Ping receipt time.
             passive_ping_timer_->arm_at(received_at +
-                                            std::chrono::seconds{parent_->params_.passive_ping->ping_timeout_sec},
-                                        [weak = weak_from_this()]
-                                        {
-                                            if (auto self = weak.lock())
-                                                self->on_passive_ping_timer();
-                                        });
+                                        std::chrono::seconds{parent_->params_.passive_ping->ping_timeout_sec});
         }
 
         void on_passive_ping_timer()
@@ -642,12 +647,13 @@ namespace nom
         {
             assert(active_ping_ && parent_->params_.active_ping);
             active_ping_->status = active_ping::waiting_to_ping;
-            active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.active_ping->ping_period_sec},
-                                          [weak = weak_from_this()]
-                                          {
-                                              if (auto self = weak.lock())
-                                                  self->on_active_ping_timer();
-                                          });
+            active_ping_->timer.set_callback(
+                [weak = weak_from_this()]
+                {
+                    if (auto self = weak.lock())
+                        self->on_active_ping_timer();
+                });
+            active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.active_ping->ping_period_sec});
         }
 
         void fail_active_ping(std::string reason)
@@ -674,12 +680,13 @@ namespace nom
             case active_ping::waiting_to_ping:
                 active_ping_->payload = std::to_string(++active_ping_->sequence);
                 active_ping_->status = active_ping::sending_ping;
-                active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.async_operation_timeout_sec},
-                                              [weak = weak_from_this()]
-                                              {
-                                                  if (auto self = weak.lock())
-                                                      self->on_active_ping_expire_timer();
-                                              });
+                active_ping_->timer.set_callback(
+                    [weak = weak_from_this()]
+                    {
+                        if (auto self = weak.lock())
+                            self->on_active_ping_expire_timer();
+                    });
+                active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.async_operation_timeout_sec});
                 stream_.async_ping(websocket::ping_data{active_ping_->payload.data(), active_ping_->payload.size()},
                                    beast::bind_front_handler(&session::on_active_ping, shared_from_this()));
                 break;
@@ -774,12 +781,13 @@ namespace nom
             case active_ping::sending_ping:
                 LDEBUG("{} sent ping to server", id());
                 active_ping_->status = active_ping::send_done;
-                active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.active_ping->pong_timeout_sec},
-                                              [weak = weak_from_this()]
-                                              {
-                                                  if (auto self = weak.lock())
-                                                      self->on_active_pong_timer();
-                                              });
+                active_ping_->timer.set_callback(
+                    [weak = weak_from_this()]
+                    {
+                        if (auto self = weak.lock())
+                            self->on_active_pong_timer();
+                    });
+                active_ping_->timer.arm_after(std::chrono::seconds{parent_->params_.active_ping->pong_timeout_sec});
                 break;
             case active_ping::failed:
                 break;

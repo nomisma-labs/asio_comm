@@ -55,8 +55,9 @@ int main(int argc, char** argv)
         auto params = client->params();
         params.async_operation_timeout_sec = 1;
         client->update_params(params);
-        nom::timer action(io.get_executor()), limit(io.get_executor());
-        limit.arm_after(std::chrono::seconds{4}, [] { throw std::runtime_error("Test deadline exceeded"); });
+        nom::timer action(io.get_executor(), "connection.action"), limit(io.get_executor(), "connection.limit");
+        limit.set_callback([] { throw std::runtime_error("Test deadline exceeded"); });
+        limit.arm_after(std::chrono::seconds{4});
         unsigned connected{}, received{}, errors{};
         const auto started = std::chrono::steady_clock::now();
         nom::web_socket::ws_delegate callbacks;
@@ -116,31 +117,37 @@ int main(int argc, char** argv)
             }};
         client->connect(callbacks);
         if (mode == "close" || mode == "destroy" || mode == "dns_close" || mode == "dns_destroy")
-            action.arm_after(std::chrono::milliseconds{150},
-                             [&]
-                             {
-                                 if (mode == "destroy" || mode == "dns_destroy")
-                                     client.reset();
-                                 else
-                                     client->close();
-                                 limit.cancel();
-                             });
+        {
+            action.set_callback(
+                [&]
+                {
+                    if (mode == "destroy" || mode == "dns_destroy")
+                        client.reset();
+                    else
+                        client->close();
+                    limit.cancel();
+                });
+            action.arm_after(std::chrono::milliseconds{150});
+        }
         else if (mode == "move" || mode == "move_assign")
-            action.arm_after(std::chrono::milliseconds{150},
-                             [&]
-                             {
-                                 const auto id = client->session_id();
-                                 std::unique_ptr<nom::web_socket> destination;
-                                 if (mode == "move")
-                                     destination = std::make_unique<nom::web_socket>(std::move(*client));
-                                 else
-                                 {
-                                     destination = std::make_unique<nom::web_socket>(io.get_executor(), client->url());
-                                     *destination = std::move(*client);
-                                 }
-                                 client = std::move(destination);
-                                 require(client->session_id() == id, "Move preserves session and deadline");
-                             });
+        {
+            action.set_callback(
+                [&]
+                {
+                    const auto id = client->session_id();
+                    std::unique_ptr<nom::web_socket> destination;
+                    if (mode == "move")
+                        destination = std::make_unique<nom::web_socket>(std::move(*client));
+                    else
+                    {
+                        destination = std::make_unique<nom::web_socket>(io.get_executor(), client->url());
+                        *destination = std::move(*client);
+                    }
+                    client = std::move(destination);
+                    require(client->session_id() == id, "Move preserves session and deadline");
+                });
+            action.arm_after(std::chrono::milliseconds{150});
+        }
         else if (mode == "late_close")
         {
             // Let expiry become ready before canceling, without dispatching it.

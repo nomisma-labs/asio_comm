@@ -16,20 +16,25 @@ namespace nom
 {
     struct timer::state
     {
-        explicit state(boost::asio::any_io_executor executor) : wait(std::move(executor))
+        state(boost::asio::any_io_executor executor, std::string name)
+            : wait(std::move(executor)), name(std::move(name))
         {
+            if (this->name.empty())
+                throw std::invalid_argument("Timer name cannot be empty");
         }
 
         static constexpr std::uint64_t invalid_generation = 0;
         inline static std::atomic<std::uint64_t> generation_counter{invalid_generation};
 
         boost::asio::basic_waitable_timer<clock> wait;
+        std::string name;
         // Zero denotes a disarmed timer; every arm obtains a fresh global generation.
         std::uint64_t generation{invalid_generation};
-        callback handler;
+        std::shared_ptr<const callback> handler;
     };
 
-    timer::timer(boost::asio::any_io_executor executor) : state_(std::make_shared<state>(std::move(executor)))
+    timer::timer(boost::asio::any_io_executor executor, std::string name)
+        : state_(std::make_shared<state>(std::move(executor), std::move(name)))
     {
     }
 
@@ -37,33 +42,44 @@ namespace nom
 
     timer& timer::operator=(timer&& other) noexcept
     {
-        if (this != &other)
-        {
-            cancel();
-            state_ = std::move(other.state_);
-        }
+        timer incoming(std::move(other));
+        state_.swap(incoming.state_);
         return *this;
     }
 
     timer::~timer()
     {
         cancel();
+        // A queued completion can keep the state alive after the timer is gone.
+        if (auto retired = std::move(state_))
+            retired->handler.reset();
     }
 
-    timer::clock::time_point timer::arm_after(clock::duration delay, callback handler)
+    std::string_view timer::name() const noexcept
+    {
+        return state_ ? std::string_view{state_->name} : "<moved-from timer>";
+    }
+
+    void timer::set_callback(const callback& fn)
+    {
+        if (!state_)
+            throw std::logic_error("Cannot set a callback on a moved-from timer");
+        auto next = fn ? std::make_shared<const callback>(fn) : nullptr;
+        state_->handler.swap(next);
+    }
+
+    timer::clock::time_point timer::arm_after(clock::duration delay)
     {
         const auto now = clock::now();
         if (delay < clock::duration::zero() || now > clock::time_point::max() - delay)
             throw std::invalid_argument("Timer delay must be nonnegative and fit the clock range");
-        return arm_at(now + delay, std::move(handler));
+        return arm_at(now + delay);
     }
 
-    timer::clock::time_point timer::arm_at(clock::time_point due, callback handler)
+    timer::clock::time_point timer::arm_at(clock::time_point due)
     {
         if (!state_)
             throw std::logic_error("Cannot arm a moved-from timer");
-        if (!handler)
-            throw std::invalid_argument("Timer callback must be set");
         auto generation = state::generation_counter.load(std::memory_order_relaxed);
         do
         {
@@ -77,7 +93,6 @@ namespace nom
         try
         {
             state_->wait.expires_at(due);
-            state_->handler = std::move(handler);
             state_->generation = generation;
             state_->wait.async_wait(
                 [pending = state_, generation](const boost::system::error_code& error)
@@ -92,16 +107,19 @@ namespace nom
                     if (error)
                     {
                         char message[256];
-                        LFATAL("Timer completion error for generation {}: {}:{} ({})",
+                        LFATAL("Timer {} completion error for generation {}: {}:{} ({})",
+                               pending->name,
                                generation,
                                error.category().name(),
                                error.value(),
                                error.message(message, sizeof(message)));
                     }
                     pending->generation = state::invalid_generation;
-                    auto completion = std::move(pending->handler);
-                    // Move the callable out before invoking it: it may rearm or destroy the timer.
-                    completion();
+                    // Keep the active callback alive if it replaces itself or destroys the timer.
+                    const auto completion = pending->handler;
+                    if (!completion)
+                        throw std::runtime_error("Timer " + pending->name + " has no callback");
+                    (*completion)();
                 });
         }
         catch (...)
@@ -119,7 +137,6 @@ namespace nom
 
         // Invalidate before touching the backend; a queued successful expiry must also be suppressed.
         state_->generation = state::invalid_generation;
-        state_->handler = {};
         try
         {
             state_->wait.cancel();

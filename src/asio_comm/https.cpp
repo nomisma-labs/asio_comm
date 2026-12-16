@@ -90,7 +90,7 @@ namespace nom
 
         session(https& owner, const https_delegate& delegate)
             : owner_(&owner), io_(owner.io_), address_(owner.url_), params_(owner.params_), delegate_(delegate),
-              resolver_(io_->executor), stream_(io_->executor, io_->ssl_ctx), deadline_(io_->executor)
+              resolver_(io_->executor), stream_(io_->executor, io_->ssl_ctx), deadline_(io_->executor, "https.deadline")
         {
             std::ostringstream id;
             id << "HTTPS[" << address_ << ':' << next_session_id.fetch_add(1, std::memory_order_relaxed) << ']';
@@ -155,12 +155,13 @@ namespace nom
                     throw boost::system::system_error(
                         error_code(static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category()));
                 stream_.set_verify_callback(boost::asio::ssl::host_name_verification(address_.host()));
-                deadline_.arm_after(std::chrono::seconds{params_.connect_timeout_sec},
-                                    [weak = weak_from_this()]
-                                    {
-                                        if (auto self = weak.lock())
-                                            self->on_connection_deadline();
-                                    });
+                deadline_.set_callback(
+                    [weak = weak_from_this()]
+                    {
+                        if (auto self = weak.lock())
+                            self->on_connection_deadline();
+                    });
+                deadline_.arm_after(std::chrono::seconds{params_.connect_timeout_sec});
                 resolver_.async_resolve(address_.host(),
                                         std::to_string(address_.port()),
                                         boost::beast::bind_front_handler(&session::on_resolve, shared_from_this()));
@@ -249,6 +250,12 @@ namespace nom
                     break;
                 }
                 deadline_.cancel();
+                deadline_.set_callback(
+                    [weak = weak_from_this()]
+                    {
+                        if (auto self = weak.lock())
+                            self->on_request_deadline();
+                    });
                 status_ = https_status::connected;
                 delegate_(*owner_, event::on_connected{clock::now()});
                 break;
@@ -319,12 +326,7 @@ namespace nom
                 return;
             active_request_ = std::move(queue_.front());
             queue_.pop_front();
-            deadline_.arm_after(std::chrono::seconds{params_.request_timeout_sec},
-                                [weak = weak_from_this()]
-                                {
-                                    if (auto self = weak.lock())
-                                        self->on_request_deadline();
-                                });
+            deadline_.arm_after(std::chrono::seconds{params_.request_timeout_sec});
             boost::beast::http::async_write(
                 stream_,
                 active_request_->message,
@@ -459,12 +461,13 @@ namespace nom
         {
             assert(status_ == https_status::disconnecting);
             assert(!active_request_ && !notifying_response_ && queue_.empty());
-            deadline_.arm_after(std::chrono::seconds{params_.shutdown_timeout_sec},
-                                [weak = weak_from_this()]
-                                {
-                                    if (auto self = weak.lock())
-                                        self->on_shutdown_deadline();
-                                });
+            deadline_.set_callback(
+                [weak = weak_from_this()]
+                {
+                    if (auto self = weak.lock())
+                        self->on_shutdown_deadline();
+                });
+            deadline_.arm_after(std::chrono::seconds{params_.shutdown_timeout_sec});
             stream_.async_shutdown(boost::beast::bind_front_handler(&session::on_tls_shutdown, shared_from_this()));
         }
 

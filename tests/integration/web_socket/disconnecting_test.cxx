@@ -26,7 +26,7 @@ int main(int argc, char** argv)
         auto params = client.params();
         params.active_ping = nom::ws_params::client_ping_probe{};
         client.update_params(params);
-        nom::timer deadline(io.get_executor());
+        nom::timer deadline(io.get_executor(), "disconnecting.deadline");
         unsigned connected = 0;
         unsigned disconnected = 0;
         unsigned rejected_updates = 0;
@@ -139,7 +139,8 @@ int main(int argc, char** argv)
                 }
             }};
 
-        deadline.arm_after(std::chrono::seconds(5), [&] { fail("Timed out waiting for disconnect completion"); });
+        deadline.set_callback([&] { fail("Timed out waiting for disconnect completion"); });
+        deadline.arm_after(std::chrono::seconds(5));
         client.connect(callbacks);
         io.run();
         return !failed && saw_disconnecting && connected == 1 && disconnected == 1 && rejected_updates == 2 ? 0 : 1;

@@ -17,10 +17,15 @@ static_assert(std::is_same_v<decltype(nom::event::ws_data::ts), nom::clock::time
 static_assert(std::is_same_v<decltype(nom::http_response::ts), nom::clock::time_point>);
 static_assert(std::is_same_v<nom::timer::clock, nom::clock>);
 
+struct test_assembly : nom::assembly<test_assembly, nom::asio_service>
+{
+};
+
 int main()
 {
     nom::init_logger(nom::main_logger);
-    boost::asio::io_context io;
+    nom::relay<test_assembly> app;
+    auto& io = app.ctx().io;
     nom::web_socket client(io.get_executor(), nom::url("wss://localhost:9443/feed?one=two#local"));
     const nom::web_socket::ws_delegate callbacks{[](nom::web_socket&, const nom::event::ws_data&) {},
                                                  [](nom::web_socket&, const nom::event::on_connected&) {},
@@ -35,9 +40,11 @@ int main()
     client.close();
     client.connect(callbacks);
     client.close();
-    nom::timer deadline(io.get_executor());
+    auto deadline = app.ctx().create_timer("library.deadline");
+    static_assert(std::is_same_v<decltype(deadline), nom::timer>);
     bool timer_called = false;
-    deadline.arm_after(std::chrono::milliseconds{0}, [&] { timer_called = true; });
+    deadline.set_callback([&] { timer_called = true; });
+    deadline.arm_after(std::chrono::milliseconds{0});
     nom::https http_client(io.get_executor(), nom::url("https://localhost:9443/info"));
     if (!http_client.params().validate() || !nom::http_request{}.validate())
         return 1;

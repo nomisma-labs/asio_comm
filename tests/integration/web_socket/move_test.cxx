@@ -33,7 +33,7 @@ int main(int argc, char** argv)
         source.update_params(params);
         std::optional<nom::web_socket> destination;
         nom::web_socket* expected_owner = &source;
-        nom::timer deadline(io.get_executor());
+        nom::timer deadline(io.get_executor(), "move.deadline");
         unsigned connected = 0;
         unsigned received = 0;
         bool failed = false;
@@ -112,7 +112,8 @@ int main(int argc, char** argv)
                 else if constexpr (std::same_as<event_type, nom::event::on_disconnected>)
                     fail("Disconnected before receiving the peer payload");
             }};
-        deadline.arm_after(std::chrono::seconds(5), [&] { fail("Timed out waiting for the moved session"); });
+        deadline.set_callback([&] { fail("Timed out waiting for the moved session"); });
+        deadline.arm_after(std::chrono::seconds(5));
         source.connect(callbacks);
         if (!after_connected)
             transfer();

@@ -131,12 +131,13 @@ public:
     explicit gate_perp_client(const app_config& config)
         : requests_(subscription_requests(config)),
           client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
-          subscribe_timer_(nom::ctx(this).io.get_executor())
+          subscribe_timer_(nom::ctx(this).create_timer("gate_perp.subscribe"))
     {
         auto params = client_.params();
         params.max_message_size = config.max_message_size;
         params.active_ping = nom::ws_params::client_ping_probe{};
         client_.update_params(params);
+        subscribe_timer_.set_callback([this] { subscribe(); });
     }
 
     void on_request(nom::event::service_command command)
@@ -207,7 +208,7 @@ private:
         if (next_request_ < requests_.size())
         {
             // Startup pacing only; a dynamic subscriber must also track its exchange's quotas.
-            subscribe_timer_.arm_after(std::chrono::milliseconds(200), [this] { subscribe(); });
+            subscribe_timer_.arm_after(std::chrono::milliseconds(200));
         }
     }
 

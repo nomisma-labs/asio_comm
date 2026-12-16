@@ -24,7 +24,7 @@ int main(int argc, char** argv)
         boost::asio::io_context io;
         const nom::url address(argv[1]);
         nom::web_socket client(io.get_executor(), address.host(), address.port(), address.target());
-        nom::timer deadline(io.get_executor());
+        nom::timer deadline(io.get_executor(), "headers.deadline");
         bool accepted = false;
         unsigned connected = 0;
         unsigned network_errors = 0;
@@ -73,6 +73,12 @@ int main(int argc, char** argv)
                 }
             }};
 
+        deadline.set_callback(
+            [&]
+            {
+                std::cerr << "Timed out waiting for header validation\n";
+                finish();
+            });
         for (unsigned attempt = 0; attempt < 5; ++attempt)
         {
             io.restart();
@@ -82,12 +88,7 @@ int main(int argc, char** argv)
             data_updates = 0;
             expected_failure = false;
             expected_description = "Connect/Handshake error";
-            deadline.arm_after(std::chrono::seconds(5),
-                               [&]
-                               {
-                                   std::cerr << "Timed out waiting for header validation\n";
-                                   finish();
-                               });
+            deadline.arm_after(std::chrono::seconds(5));
 
             auto params = client.params();
             if (attempt == 0)

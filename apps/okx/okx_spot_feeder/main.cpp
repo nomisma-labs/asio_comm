@@ -80,8 +80,9 @@ public:
     explicit okx_spot_client(const app_config& config)
         : requests_(subscription_requests(config)),
           client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
-          ping_timer_(nom::ctx(this).io.get_executor())
+          ping_timer_(nom::ctx(this).create_timer("okx_spot.ping"))
     {
+        ping_timer_.set_callback([this] { on_ping_timer(); });
     }
 
     void on_request(nom::event::service_command command)
@@ -161,19 +162,20 @@ private:
     // https://www.okx.com/docs-v5/en/#overview-websocket-connect
     void start_ping_timer()
     {
-        ping_timer_.arm_after(std::chrono::seconds(20),
-                              [this]
-                              {
-                                  if (!client_.is_connected())
-                                      return;
-                                  if (!client_.send("ping"))
-                                  {
-                                      LERROR("Heartbeat send failed");
-                                      nom::relay<Traits>::pass_response(this, nom::event::feed_event::failed);
-                                      return;
-                                  }
-                                  start_ping_timer();
-                              });
+        ping_timer_.arm_after(std::chrono::seconds(20));
+    }
+
+    void on_ping_timer()
+    {
+        if (!client_.is_connected())
+            return;
+        if (!client_.send("ping"))
+        {
+            LERROR("Heartbeat send failed");
+            nom::relay<Traits>::pass_response(this, nom::event::feed_event::failed);
+            return;
+        }
+        start_ping_timer();
     }
 
     std::vector<std::string> requests_;

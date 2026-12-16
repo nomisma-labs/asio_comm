@@ -37,7 +37,15 @@ int main(int argc, char** argv)
         params.max_header_size = 1024;
         params.max_request_body_size = 16 * 1024 * 1024;
         client->update_params(params);
-        nom::timer cancel_pending(io.get_executor());
+        nom::timer cancel_pending(io.get_executor(), "https.cancel_pending");
+        cancel_pending.set_callback(
+            [&]
+            {
+                if (mode == "destroy_pending")
+                    client.reset();
+                else
+                    client->close();
+            });
         unsigned connected{}, responses{}, disconnected{}, errors{};
         std::string reason;
         nom::https::https_delegate callbacks;
@@ -56,14 +64,7 @@ int main(int argc, char** argv)
                 }
                 require(connection.send(request) == 1, "First request ID");
                 if (mode == "close_pending" || mode == "destroy_pending")
-                    cancel_pending.arm_after(std::chrono::milliseconds{20},
-                                             [&]
-                                             {
-                                                 if (mode == "destroy_pending")
-                                                     client.reset();
-                                                 else
-                                                     client->close();
-                                             });
+                    cancel_pending.arm_after(std::chrono::milliseconds{20});
                 if (mode == "queue" || mode == "request_close" || mode == "peer_close" || mode == "close_queued")
                 {
                     request.method = "POST";
