@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
+- Expose the event timestamp through `asio_service` with `update_time()` and `current_time()`.
+
 ## [0.12.2] - 2026-12-22
 
 - Use `nom_core` v0.9.0 with `json_config` v0.11.0 in source and installed builds.

@@ -25,6 +25,10 @@ int main()
 {
     nom::init_logger(nom::main_logger);
     nom::relay<test_assembly> app;
+    const auto received_at = nom::clock::from_ts(123456);
+    app.ctx().update_time(received_at);
+    if (app.ctx().current_time() != received_at)
+        return 1;
     auto& io = app.ctx().io;
     nom::web_socket client(io.get_executor(), nom::url("wss://localhost:9443/feed?one=two#local"));
     const nom::web_socket::ws_delegate callbacks{[](nom::web_socket&, const nom::event::ws_data&) {},

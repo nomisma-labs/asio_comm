@@ -13,6 +13,10 @@ examples, and a live connectivity test runner.
 - [HTTPS][https]: asynchronous HTTP/1.1 requests, bounded queuing and deadlines.
 - [Timer][timer]: one-shot scheduling with generation-safe cancellation.
 
+The `asio_service` node provides the assembly's I/O context and timers.
+Event sources call `ctx.update_time(ts)` before dispatch. Consumers read that
+timestamp through `ctx.current_time()` until the next update.
+
 Library sources are in `src/asio_comm/`. The library target is `nom::asio_comm`;
 its C++ module is `nom.asio_comm`.
 
@@ -41,7 +45,7 @@ recursively to fetch the complete set. Library code, examples and tests use the 
 module and `nom::core` target for common types, URL utilities, composition, logging and
 JSON configuration. Include macro headers directly from their owning libraries.
 
-`nom::asio_comm` publicly links `nom::core`; its installed package requires `nom_core 0.7.5` or a compatible patch release.
+`nom::asio_comm` publicly links `nom::core`. Its installed package requires `nom_core 0.9.0` or a compatible patch release.
 Core modules and their logging configuration JSON mappings are available to consumers
 through the same dependency bundle. See the [core usage guide][nom-core].
 
@@ -52,7 +56,7 @@ zlib development package to handle compressed application heartbeats.
 
 | Repository | Pin |
 |---|---|
-| `nom_core` | `v0.7.5` |
+| `nom_core` | `v0.9.0` |
 
 See [nom_core's dependency list][dependencies] for its component pins.
 
