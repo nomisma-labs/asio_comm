@@ -126,7 +126,7 @@ template <typename Traits> class kraken_spot_client
 public:
     explicit kraken_spot_client(const app_config& config)
         : requests_(subscription_requests(config)),
-          client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)),
           subscribe_timer_(nom::ctx(this).create_timer("kraken_spot.subscribe"))
     {
         auto params = client_.params();
@@ -230,7 +230,7 @@ struct app : nom::relay<kraken_spot_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled handlers before destroying the nodes; do not stop the context early.
-        ctx().io.run();
+        ctx().get_io().run();
         // Stable stderr summary for tools/asio_comm/conn_test.sh; exclude log and transport overhead.
         std::cerr << "CONN_STATS messages=" << ctx().received_messages
                   << " payload_bytes=" << ctx().received_payload_bytes << '\n';

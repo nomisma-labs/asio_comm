@@ -94,7 +94,7 @@ template <typename Traits> class hyperliquid_spot_client
 {
 public:
     explicit hyperliquid_spot_client(const app_config& config)
-        : client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint))
+        : client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint))
     {
         auto params = client_.params();
         params.max_message_size = config.max_message_size;
@@ -180,7 +180,7 @@ struct app : nom::relay<hyperliquid_spot_assembly>
     {
         request(nom::event::service_command::start);
         // Relay delivery and callbacks share one thread. Drain canceled handlers before node destruction.
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().exit_code.value_or(1);
     }
 };

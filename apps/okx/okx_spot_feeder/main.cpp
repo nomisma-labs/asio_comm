@@ -79,7 +79,7 @@ template <typename Traits> class okx_spot_client
 public:
     explicit okx_spot_client(const app_config& config)
         : requests_(subscription_requests(config)),
-          client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)),
           ping_timer_(nom::ctx(this).create_timer("okx_spot.ping"))
     {
         ping_timer_.set_callback([this] { on_ping_timer(); });
@@ -199,7 +199,7 @@ struct app : nom::relay<okx_spot_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled handlers before destroying the nodes; do not stop the context early.
-        ctx().io.run();
+        ctx().get_io().run();
         // Stable stderr summary for tools/asio_comm/conn_test.sh; exclude log and transport overhead.
         std::cerr << "CONN_STATS messages=" << ctx().received_messages
                   << " payload_bytes=" << ctx().received_payload_bytes << '\n';

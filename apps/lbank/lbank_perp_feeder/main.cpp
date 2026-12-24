@@ -108,7 +108,8 @@ template <typename Traits> class lbank_perp_client
 {
 public:
     explicit lbank_perp_client(const app_config& config)
-        : topics_(subscription_topics(config)), client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
+        : topics_(subscription_topics(config)),
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)),
           ping_timer_(nom::ctx(this).create_timer("lbank_perp.ping")),
           subscribe_timer_(nom::ctx(this).create_timer("lbank_perp.subscribe"))
     {
@@ -232,7 +233,7 @@ struct app : nom::relay<lbank_perp_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled handlers before destroying the nodes; do not stop the context early.
-        ctx().io.run();
+        ctx().get_io().run();
         // Stable stderr summary for tools/asio_comm/conn_test.sh; exclude log and transport overhead.
         std::cerr << "CONN_STATS messages=" << ctx().received_messages
                   << " payload_bytes=" << ctx().received_payload_bytes << '\n';

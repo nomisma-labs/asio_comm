@@ -67,7 +67,8 @@ template <typename Traits> class okx_perp_client
 {
 public:
     explicit okx_perp_client(const app_config& config)
-        : request_(subscription_request(config)), client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
+        : request_(subscription_request(config)),
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)),
           ping_timer_(nom::ctx(this).create_timer("okx_perp.ping"))
     {
         ping_timer_.set_callback([this] { on_ping_timer(); });
@@ -170,7 +171,7 @@ struct app : nom::relay<okx_perp_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled handlers before destroying the nodes; do not stop the context early.
-        ctx().io.run();
+        ctx().get_io().run();
         // The runner reads the payload totals after all callbacks drain.
         std::cerr << "CONN_STATS messages=" << ctx().received_messages
                   << " payload_bytes=" << ctx().received_payload_bytes << '\n';

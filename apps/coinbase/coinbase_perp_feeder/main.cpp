@@ -60,7 +60,8 @@ template <typename Traits> class coinbase_perp_client
 {
 public:
     explicit coinbase_perp_client(const app_config& config)
-        : channels_(subscription_channels(config)), client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint))
+        : channels_(subscription_channels(config)),
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint))
     {
         // Control probes check connection availability on quiet feeds. We do not enable
         // public/set_heartbeat: that separate application protocol requires public/test replies
@@ -169,7 +170,7 @@ struct app : nom::relay<coinbase_perp_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled handlers before destroying the nodes; do not stop the context early.
-        ctx().io.run();
+        ctx().get_io().run();
         // Stable stderr summary for tools/asio_comm/conn_test.sh; exclude log and transport overhead.
         std::cerr << "CONN_STATS messages=" << ctx().received_messages
                   << " payload_bytes=" << ctx().received_payload_bytes << '\n';

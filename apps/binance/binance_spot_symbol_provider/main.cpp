@@ -69,7 +69,7 @@ template <typename Traits> class binance_spot_client
 {
 public:
     explicit binance_spot_client(const app_config& config)
-        : client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint))
+        : client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint))
     {
         auto params = client_.params();
         params.max_message_size = config.max_message_size;
@@ -172,7 +172,7 @@ struct app : nom::relay<binance_spot_assembly>
     int start()
     {
         request(nom::event::service_command::start);
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().exit_code.value_or(1);
     }
 };

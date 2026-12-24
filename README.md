@@ -13,7 +13,8 @@ examples, and a live connectivity test runner.
 - [HTTPS][https]: asynchronous HTTP/1.1 requests, bounded queuing and deadlines.
 - [Timer][timer]: one-shot scheduling with generation-safe cancellation.
 
-The `asio_service` node provides the assembly's I/O context and timers.
+The `asio_service` node owns the assembly's I/O context. Access it through
+`ctx.get_io()` and create timers on it with `ctx.create_timer(name)`.
 Event sources call `ctx.update_time(ts)` before dispatch. Consumers read that
 timestamp through `ctx.current_time()` until the next update.
 

@@ -44,7 +44,7 @@ template <typename Traits> class okx_perp_client
 {
 public:
     explicit okx_perp_client(const app_config& config)
-        : client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint))
+        : client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint))
     {
         auto params = client_.params();
         params.max_response_body_size = config.max_response_size;
@@ -134,7 +134,7 @@ struct app : nom::relay<okx_perp_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled completions while the assembly and its nodes remain alive.
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().exit_code.value_or(1);
     }
 };

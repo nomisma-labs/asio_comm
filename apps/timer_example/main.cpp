@@ -72,7 +72,7 @@ namespace example
         int run()
         {
             request(nom::event::service_command::start);
-            ctx().io.run();
+            ctx().get_io().run();
             return ctx().success ? 0 : 1;
         }
     };

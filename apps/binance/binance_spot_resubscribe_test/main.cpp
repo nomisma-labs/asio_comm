@@ -71,7 +71,7 @@ public:
     explicit resubscribe_client(const app_config& config)
         : request_(subscription_request(config, 1)), resubscribe_request_(resubscription_request(config)),
           remaining_messages_(config.resubscribe_after_messages),
-          client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint))
+          client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint))
     {
     }
 
@@ -165,7 +165,7 @@ struct app : nom::relay<resubscribe_assembly>
     {
         request(nom::event::service_command::start);
         // Relay calls and all WebSocket callbacks stay on this one io_context thread.
-        ctx().io.run();
+        ctx().get_io().run();
     }
 };
 

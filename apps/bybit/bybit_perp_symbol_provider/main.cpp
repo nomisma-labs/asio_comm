@@ -46,7 +46,7 @@ template <typename Traits> class bybit_perp_client
 {
 public:
     explicit bybit_perp_client(const app_config& config)
-        : client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)),
+        : client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)),
           remaining_bytes_(config.max_response_size)
     {
         auto params = client_.params();
@@ -168,7 +168,7 @@ struct app : nom::relay<bybit_perp_assembly>
     {
         request(nom::event::service_command::start);
         // Drain canceled completions while the assembly and its nodes remain alive.
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().exit_code.value_or(1);
     }
 };

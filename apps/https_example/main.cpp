@@ -36,7 +36,7 @@ public:
     };
 
     explicit https_client(const app_config& config)
-        : client_(nom::ctx(this).io.get_executor(), nom::url(config.endpoint)), remaining_(config.requests)
+        : client_(nom::ctx(this).get_io().get_executor(), nom::url(config.endpoint)), remaining_(config.requests)
     {
     }
 
@@ -107,7 +107,7 @@ struct app : nom::relay<app_assembly>
     int run()
     {
         request(nom::event::service_command::start);
-        ctx().io.run();
+        ctx().get_io().run();
         return ctx().success ? 0 : 1;
     }
 };

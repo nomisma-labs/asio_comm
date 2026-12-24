@@ -6,6 +6,10 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-24
+
+- Replace the public `ctx.io` member with `ctx.get_io()`, which returns the same I/O context by reference.
+
 ## [0.13.0] - 2026-12-24
 
 - Expose the event timestamp through `asio_service` with `update_time()` and `current_time()`.

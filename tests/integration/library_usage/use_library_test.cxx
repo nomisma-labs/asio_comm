@@ -29,7 +29,7 @@ int main()
     app.ctx().update_time(received_at);
     if (app.ctx().current_time() != received_at)
         return 1;
-    auto& io = app.ctx().io;
+    auto& io = app.ctx().get_io();
     nom::web_socket client(io.get_executor(), nom::url("wss://localhost:9443/feed?one=two#local"));
     const nom::web_socket::ws_delegate callbacks{[](nom::web_socket&, const nom::event::ws_data&) {},
                                                  [](nom::web_socket&, const nom::event::on_connected&) {},

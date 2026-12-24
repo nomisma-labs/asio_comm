@@ -13,11 +13,15 @@ import :timer;
 
 export namespace nom
 {
-    template <typename Traits> class asio_service
+    template <typename Traits> struct asio_service
     {
-        template <typename IoContext> struct context_storage
+        class context_mixin
         {
-            IoContext io;
+        public:
+            [[nodiscard]] boost::asio::io_context& get_io() noexcept
+            {
+                return io_;
+            }
 
             [[nodiscard]] clock::time_point current_time() const noexcept
             {
@@ -31,15 +35,16 @@ export namespace nom
 
             [[nodiscard]] timer create_timer(std::string name = "timer")
             {
-                return timer{io.get_executor(), std::move(name)};
+                return timer{io_.get_executor(), std::move(name)};
             }
 
         private:
+            // Keep io_context dependent until the assembly is instantiated. Importing its full
+            // definition here makes GCC 16 emit duplicate Boost.Asio symbols in Debug builds.
+            std::conditional_t<true, boost::asio::io_context, Traits> io_;
+
             // The timestamp supplied by the event source stays fixed during dispatch.
             clock::time_point current_time_{};
         };
-
-    public:
-        using context_mixin = context_storage<boost::asio::io_context>;
     };
 } // namespace nom
