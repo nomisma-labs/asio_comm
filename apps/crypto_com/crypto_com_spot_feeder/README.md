@@ -32,7 +32,9 @@ flushes logs. It does not wait for a WebSocket closing handshake. There is no au
 
 ## API decisions
 
-Uses uppercase `BTC_USDT` on the public market endpoint. Channels select ticker/BBO, trades and ten-level books. The first subscription waits one second after connecting; all pairs share one command. The server heartbeat ID is echoed with `public/respond-heartbeat` within the receive callback.
+Uses uppercase `BTC_USDT` on the public market endpoint. The `depth` channel requests `book.<symbol>.50` with `SNAPSHOT_AND_UPDATE` at 10 ms. The feeder logs both `book` snapshots and `book.update` deltas. Ticker and trade subscriptions alone omit the book options.
+
+The client waits one second after connecting, then subscribes to all pairs in one command. It echoes each server heartbeat ID with `public/respond-heartbeat` within the receive callback.
 
 - [Official API reference 1][api-1]
 

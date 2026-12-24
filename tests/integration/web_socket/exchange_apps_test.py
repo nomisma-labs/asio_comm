@@ -313,6 +313,27 @@ def check_feeder(client, context, cert):
     else:
         assert marker.encode() in stdout, stdout
 
+    if client.name == 'crypto_com_spot_feeder':
+        book = {'instrument_name': 'BTC_USDT', 'subscription': 'book.BTC_USDT.50', 'depth': 50}
+        snapshot = {'asks': [['102', '1', '1']], 'bids': [['100', '2', '1']], 'u': 41}
+        delta = {'update': {'asks': [], 'bids': [['100', '3', '1']]}, 'pu': 41, 'u': 47}
+        payloads = [json.dumps({'id': -1, 'method': 'subscribe', 'code': 0,
+                                'result': {**book, 'channel': channel, 'data': [row]}}).encode()
+                    for channel, row in [('book', snapshot), ('book.update', delta)]]
+
+        def depth(connection):
+            kind, body = read_frame(connection)
+            assert kind == 0x81
+            params = json.loads(body)['params']
+            assert params == {'channels': ['book.BTC_USDT.50', 'book.ETH_USDT.50'],
+                              'book_subscription_type': 'SNAPSHOT_AND_UPDATE', 'book_update_frequency': 10}, params
+            for payload in payloads:
+                message(connection, payload)
+            connection.sendall(b'\x88\x02\x03\xe8')
+
+        stdout, _ = run_peer(client, context, cert, ['--symbols', symbols, '--channels', 'depth'], depth, 1)
+        assert all(payload in stdout for payload in payloads), stdout
+
     if client.name in ('deribit_spot_feeder', 'coinbase_perp_feeder'):
         def partial_ack(connection):
             _, body = read_frame(connection)

@@ -85,7 +85,7 @@ std::string json_array(const std::vector<std::string>& values)
 }
 
 // Public market server: wait one second after connection before subscribing, as the guide advises.
-// ticker includes BBO; trade carries executions; book depth 10 uses initial snapshot then updates.
+// The book channel defaults to snapshots. Request incremental updates explicitly.
 // https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket-single-page/
 // Example: {"method":"subscribe","code":0,"result":{"channel":"trade","data":[{"p":"60000","q":"0.01"}]}}.
 // One batched request, sample cap 100 pairs. Echo heartbeat ID within five seconds.
@@ -96,13 +96,14 @@ std::vector<std::string> subscription_requests(const app_config& config)
         symbol = normalized_symbol(std::move(symbol));
     std::vector<std::string> channels;
     for (const auto& symbol : symbols)
-        for (const auto& ch : config.channels)
-            channels.push_back((ch == "depth"   ? "book."
-                                : ch == "trade" ? "trade."
-                                                : "ticker.") +
-                               symbol + (ch == "depth" ? ".10" : ""));
-    return std::vector<std::string>{R"({"id":1,"method":"subscribe","params":{"channels":)" + json_array(channels) +
-                                    R"(},"nonce":)" + std::to_string(nom::clock::unix_milliseconds()) + '}'};
+        for (const auto& channel : config.channels)
+            channels.push_back(channel == "depth" ? "book." + symbol + ".50" : channel + '.' + symbol);
+
+    auto request = R"({"id":1,"method":"subscribe","params":{"channels":)" + json_array(channels);
+    if (std::ranges::contains(config.channels, "depth"))
+        request += R"(,"book_subscription_type":"SNAPSHOT_AND_UPDATE","book_update_frequency":10)";
+    request += R"(},"nonce":)" + std::to_string(nom::clock::unix_milliseconds()) + '}';
+    return {request};
 }
 
 std::string heartbeat_reply(std::string_view data)
