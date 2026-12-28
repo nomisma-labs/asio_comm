@@ -6,6 +6,13 @@ and versions follow [Semantic Versioning][semver]; how to release:
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-29
+
+- Use the native timeout utility and a monotonic clock for connection checks on macOS.
+- Exercise connection refusal and WebSocket send deadlines with macOS loopback sockets.
+- Subscribe to Crypto.com depth updates in the spot feeder.
+- Use `nom_core` v0.9.1 for macOS builds with Clang 22.
+
 ## [0.14.0] - 2026-12-24
 
 - Replace the public `ctx.io` member with `ctx.get_io()`, which returns the same I/O context by reference.

@@ -41,7 +41,12 @@ int main(int argc, char** argv)
         if (expect_send_timeout || mode == "send_unblocked")
         {
             params.async_operation_timeout_sec = 2;
+#if defined(__APPLE__)
+            // Keep automatic Pongs flowing fast enough to fill Darwin's larger loopback window.
+            params.socket_send_buf_size = 32 * 1024;
+#else
             params.socket_send_buf_size = 1024;
+#endif
         }
         client.update_params(params);
 

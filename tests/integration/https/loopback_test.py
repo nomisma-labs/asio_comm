@@ -11,6 +11,7 @@ import socket
 import ssl
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -54,7 +55,6 @@ def run_case(client, context, certificate, mode, example=False):
             replaced = None
             try:
                 if mode == "tcp_refused":
-                    # Keep the port reserved without listening, so connect deterministically fails.
                     return
                 if mode == "move_assign_active":
                     raw, _ = listener.accept()
@@ -156,6 +156,9 @@ def run_case(client, context, certificate, mode, example=False):
             env["SSL_CERT_FILE"] = str(certificate.parent / "missing")
         host = "127.0.0.1" if mode == "wrong_host" else "localhost"
         target = "/example%2Fpath?q=x" if example else "/"
+        if mode == "tcp_refused" and sys.platform == "darwin":
+            # A bound, non-listening socket on macOS can time out instead of refusing the connection.
+            listener.close()
         result = subprocess.run([client, f"https://{host}:{port}{target}", "2" if example else mode],
                                 env=env, text=True, capture_output=True, timeout=8)
         worker.join(7)

@@ -11,6 +11,7 @@ from pathlib import Path
 import socket
 import ssl
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -40,7 +41,12 @@ def serve_probe(connection, case, client_finished):
         # Automatic Pongs fill the small TCP buffers while this peer does not read.
         # Beast's pending control write then holds up the client's active Ping.
         peer_payload = b'x' * 125
-        connection.sendall((bytes((0x89, len(peer_payload))) + peer_payload) * 1024)
+        count = 1024
+        if sys.platform == 'darwin':
+            # Queue the entire burst while the client fills macOS's larger loopback window.
+            connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)
+            count = 6144
+        connection.sendall((bytes((0x89, len(peer_payload))) + peer_payload) * count)
         if case == 'send_timeout':
             assert client_finished.wait(13), 'client did not finish while its Ping write was blocked'
         else:
@@ -178,7 +184,8 @@ def run_case(client, context, certificate, case):
         finally:
             client_finished.set()
         elapsed = time.monotonic() - started
-        worker.join(timeout=1)
+        # The peer still has buffered Pongs to drain after the client exits.
+        worker.join(timeout=4 if case in ('send_timeout', 'send_unblocked') else 1)
         output = result.stdout + result.stderr
         assert not worker.is_alive(), f'{case}: peer did not stop; {output}'
         assert not errors, f'{case}: {errors}; {output}'
