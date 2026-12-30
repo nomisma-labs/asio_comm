@@ -69,19 +69,25 @@ cache_dir=$(sed -n 's/^CMAKE_CACHEFILE_DIR:INTERNAL=//p' CMakeCache.txt)
 for command in awk date mktemp sort; do
     command -v "$command" >/dev/null || die "Required command not found: $command"
 done
-timeout_command=
-for candidate in timeout gnutimeout; do
-    if command -v "$candidate" >/dev/null && "$candidate" --version | grep -q 'GNU coreutils'; then
-        timeout_command=$(command -v "$candidate")
-        break
-    fi
-done
-[[ -n $timeout_command ]] || die 'GNU timeout is required (timeout or gnutimeout)'
-[[ -r /proc/uptime ]] || die 'Linux /proc/uptime is required for monotonic elapsed times'
+if [[ $OSTYPE == darwin* && -x /usr/bin/timeout ]]; then
+    timeout_command=/usr/bin/timeout
+else
+    timeout_command=
+    for candidate in timeout gtimeout gnutimeout; do
+        if command -v "$candidate" >/dev/null && "$candidate" --version 2>/dev/null | grep -q 'GNU coreutils'; then
+            timeout_command=$(command -v "$candidate")
+            break
+        fi
+    done
+    [[ -n $timeout_command ]] || die 'GNU timeout or macOS timeout is required'
+fi
 
 monotonic_ms() {
-    # Linux uptime is independent of wall-clock corrections (and includes system suspension).
-    awk '{printf "%.0f\n", $1 * 1000}' /proc/uptime
+    if [[ -r /proc/uptime ]]; then
+        awk '{printf "%.0f\n", $1 * 1000}' /proc/uptime
+    else
+        python3 -c 'import time; print(time.monotonic_ns() // 1_000_000)'
+    fi
 }
 
 mkdir -p conn_test_results
@@ -112,7 +118,7 @@ active_pid=
 interrupted=0
 interrupt() {
     interrupted=$1
-    # GNU timeout owns the child process group and forwards TERM, including during a build.
+    # timeout owns the child process group and forwards TERM, including during a build.
     if [[ -n $active_pid ]]; then kill -TERM "$active_pid" 2>/dev/null || true; fi
 }
 trap 'interrupt 130' INT

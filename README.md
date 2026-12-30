@@ -46,7 +46,7 @@ recursively to fetch the complete set. Library code, examples and tests use the 
 module and `nom::core` target for common types, URL utilities, composition, logging and
 JSON configuration. Include macro headers directly from their owning libraries.
 
-`nom::asio_comm` publicly links `nom::core`. Its installed package requires `nom_core 0.9.0` or a compatible patch release.
+`nom::asio_comm` publicly links `nom::core`. Its installed package requires `nom_core 0.9.1` or a compatible patch release.
 Core modules and their logging configuration JSON mappings are available to consumers
 through the same dependency bundle. See the [core usage guide][nom-core].
 
@@ -57,7 +57,7 @@ zlib development package to handle compressed application heartbeats.
 
 | Repository | Pin |
 |---|---|
-| `nom_core` | `v0.9.0` |
+| `nom_core` | `v0.9.1` |
 
 See [nom_core's dependency list][dependencies] for its component pins.
 

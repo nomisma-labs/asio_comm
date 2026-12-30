@@ -44,7 +44,9 @@ a target list, a run without `--build` matches existing binaries against the cur
 `--build` first builds both group targets (four jobs by default; override with
 `CMAKE_BUILD_PARALLEL_LEVEL`) and requires every registered binary. Without it, only already-built targets are covered. The current
 directory must contain a matching asio_comm `CMakeCache.txt`; the script does not choose a preset.
-It requires Bash, standard Linux utilities and GNU `timeout` (or `gnutimeout`).
+It requires Bash 4 or newer and GNU `timeout` (also detected as `gtimeout` or `gnutimeout`)
+or the built-in macOS `timeout`. Elapsed time comes from Linux `/proc/uptime` when available
+and from Python 3's monotonic clock elsewhere.
 
 Defaults are **2 seconds per feeder**, **10 seconds per provider**, and **10 seconds between runs**.
 App runtime starts after connection; providers exit earlier when their catalog is written.
